@@ -4,7 +4,7 @@ Tags: escrow, gateway, payment, checkout, ecommerce
 Requires at least: 5.0
 Tested up to: 6.3
 Requires PHP: 7.0
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPL
 License URI: http://www.gnu.org/licenses/gpl.html
 Trustap is an escrow payment gateway for your website, marketplace, classified site or mobile app, with zero transaction fees and zero chargebacks.
@@ -15,7 +15,7 @@ Trustap’s Payment Plugin for WooCommerce lets you accept credit and debit card
 == MAJOR FEATURES OF THE TRUSTAP PAYMENT PLUGIN FOR WOOCOMMERCE: ==
 
 * Zero Selling Fees - Trustap’s payment solution relies on the buyer to pay a small fee in return for protection, meaning there are zero transaction fees for the seller. 
-* No Chargeback Fees - Customers never have to request a chargeback from their bank for an illegitimate transaction, saving you $25 - $50 each time.
+* Chargeback prevention and management - our tailored fraud barriers reduce the risk of chargebacks. Our expert fraud team takes care of any chargeback response for you.
 * Buyer Protection - Trustap securely holds the payment until the product is delivered.
 * Accepts payment via debit/credit card including Mastercard, Visa, American Express, Discover, JCB, and Diners Club. 
 * Accepts payment via SEPA.
@@ -35,3 +35,5 @@ Trustap’s Payment Plugin for WooCommerce lets you accept credit and debit card
 
 == Screenshots ==
 1.
+2.
+3.

@@ -30,12 +30,6 @@ class Settings extends AbstractController
                 return current_user_can('administrator');
             }
         ));
-
-        register_rest_route($this->namespace, '/save-tracking-details', array(
-            'methods' => 'POST',
-            'callback' => array($this, 'saveTrackingDetails'),
-            'permission_callback' => '__return_true'
-        ));
     }
 
     /**
@@ -104,50 +98,6 @@ class Settings extends AbstractController
 
         $oidc = new OpenIDConnect($environment);
         $oidc->logOut($environment);
-    }
-
-    public function saveTrackingDetails($request)
-    {
-        $carrier = $request->get_param('carrier');
-        $carrier = Validator::sanitize_string($carrier);
-
-        $tracking_code = $request->get_param('trackingCode');
-        $tracking_code = Validator::sanitize_string($tracking_code);
-
-        if ($carrier === "other") {
-            $carrier = sanitize_textarea_field(
-                $request->get_param('otherCarrier')
-            );
-        }
-
-        $data = [
-            'tracking_code' => $tracking_code,
-            'carrier' => $carrier
-        ];
-
-        $order_id = $request->get_param('orderId');
-        $order_id = Validator::sanitize_string($order_id);
-
-        $order = wc_get_order($order_id);
-        $transaction_id = $order->get_meta('trustap_transaction_ID');
-
-        $raw_response = $this->post_request(
-            "transactions/{$transaction_id}/track",
-            $this->seller_id,
-            $data
-        );
-        $response = json_decode($raw_response['body']);
-        
-        if (!array_key_exists("status", $response)) {
-            wp_send_json($response, 500);
-            return;
-        }
-        if ($response->status !== "tracked") {
-            wp_send_json($response, 500);
-            return;
-        }
-        $order->update_status('shipped');
-        wp_send_json($response, 200);
     }
 
     public static function saveCredentials($credentials, $environment)

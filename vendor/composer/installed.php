@@ -3,7 +3,7 @@
         'name' => 'trustap/payment-gateway',
         'pretty_version' => 'dev-master',
         'version' => 'dev-master',
-        'reference' => 'c2d540102b97566c070710d4b84d5da23373e80e',
+        'reference' => 'a7a98178993aa54b37164a62133e6a4351384546',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -49,7 +49,7 @@
         'trustap/payment-gateway' => array(
             'pretty_version' => 'dev-master',
             'version' => 'dev-master',
-            'reference' => 'c2d540102b97566c070710d4b84d5da23373e80e',
+            'reference' => 'a7a98178993aa54b37164a62133e6a4351384546',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

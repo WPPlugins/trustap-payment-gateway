@@ -14,34 +14,68 @@ class Settings
     {
         return [
             'enabled' => [
-                'title'       => __(
+                'title' => __(
                     'Enable/Disable',
                     'trustap-payment-gateway'
                 ),
-                'label'       => __(
+                'label' => __(
                     'Enable Trustap Payments',
                     'trustap-payment-gateway'
                 ),
-                'type'        => 'checkbox',
+                'type' => 'checkbox',
                 'description' => '',
-                'default'     => 'no'
+                'default' => 'no'
             ],
             'testmode' => [
-                'title'       => __('Test mode', 'trustap-payment-gateway'),
-                'label'       => __(
+                'title' => __('Test mode', 'trustap-payment-gateway'),
+                'label' => __(
                     'Enable Test Mode',
                     'trustap-payment-gateway'
                 ),
-                'type'        => 'checkbox',
+                'type' => 'checkbox',
                 'description' => __(
                     'Place the payment gateway in test mode using test API keys.',
                     'trustap-payment-gateway'
                 ),
-                'default'     => 'yes',
-                'desc_tip'    => true,
+                'default' => 'yes',
+                'desc_tip' => true,
+            ],
+            'confirm_handover' => [
+                'type' => 'select',
+                'title' => __(
+                    'Confirm Handover for Virtual Items',
+                    'trustap-payment-gateway'
+                ),
+                'description' => __(
+                    "Automatic handover confirmation will confirm the product
+                     has been delivered to the buyer and start the complaints
+                     period once the buyer submits the payment. You can choose
+                     manual handover confirmation if you require longer to
+                     deliver products to the buyer. Please be aware that
+                     manual handover confirmation will require handover to be
+                     confirmed for each individual order.
+                    ",
+                    'trustap-payment-gateway'
+                ),
+                'options' => [
+                    'automatically' => __(
+                        'Automatically (Immediately)',
+                        'trustap-payment-gateway'
+                    ),
+                    'manually' => __(
+                        'Manually',
+                        'trustap-payment-gateway'
+                    )
+                ],
+                'default' => 'automatically',
+                'required' => true,
+                'desc_tip' => true,
+                'custom_attributes' => [
+                    'onchange' => 'handleConfirmationPeriodInput()'
+                ],
             ],
             'trustap_login' => [
-                'type'        => 'trustap_login',
+                'type' => 'trustap_login',
             ]
         ];
     }
@@ -52,15 +86,15 @@ class Settings
         $args = array(
             'oidc_test_login_uri' => UriEnumerator::OIDC_TEST_LOGIN(),
             'oidc_live_login_uri' => UriEnumerator::OIDC_LIVE_LOGIN(),
-            'logout_uri'          => UriEnumerator::OIDC_LOGOUT() .
-                wp_create_nonce('wp_rest'),
-            'title'          => __(
+            'logout_uri' => UriEnumerator::OIDC_LOGOUT() .
+            wp_create_nonce('wp_rest'),
+            'title' => __(
                 'Test Trustap Key',
                 'trustap-payment-gateway'
             ),
-            'is_logged_id'   => $this->is_trustap_seller_linked(),
-            'icons'          => [
-                'info'      => TRUSTAP_IMAGE_URL . 'circle-info-solid.svg',
+            'is_logged_id' => $this->is_trustap_seller_linked(),
+            'icons' => [
+                'info' => TRUSTAP_IMAGE_URL . 'circle-info-solid.svg',
                 'checkmark' => TRUSTAP_IMAGE_URL . 'rounded_checkmark_icon.svg'
             ]
         );

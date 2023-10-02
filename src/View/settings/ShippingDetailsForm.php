@@ -85,8 +85,10 @@ do_action(wp_enqueue_script('trustap-payment-autocomplete'));
         fetch("<?php echo esc_url($save_tracking_details_url) ?>", {
                 method: "POST",
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'X-WP-Nonce': "<?php echo esc_html($nonce) ?>"
                 },
+                credentials: "include",
                 body: JSON.stringify(data)
             })
             .then(response => {

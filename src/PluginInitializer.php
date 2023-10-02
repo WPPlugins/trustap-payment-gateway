@@ -5,6 +5,7 @@ namespace Trustap\PaymentGateway;
 use Trustap\PaymentGateway\Gateway;
 use Trustap\PaymentGateway\Controller\Settings;
 use Trustap\PaymentGateway\Controller\Heartbeat;
+use Trustap\PaymentGateway\Controller\Orders;
 
 class PluginInitializer {
 
@@ -25,6 +26,7 @@ class PluginInitializer {
         add_filter('woocommerce_payment_gateways', array($this, 'trustap_add_gateway_class'));
         add_action('rest_api_init', array($this, 'trustap_register_settings_route'));
         add_action('rest_api_init', array($this, 'trustap_register_heartbeat_route'));
+        add_action('rest_api_init', array($this, 'trustap_register_orders_route'));
         add_action('plugins_loaded', array($this, 'trustap_init_gateway_class'));
         add_action('init', array($this, 'register_styles'));
         add_action('init', array($this, 'register_scripts'));
@@ -45,6 +47,12 @@ class PluginInitializer {
     public function trustap_register_heartbeat_route()
     {
         $controller = new Heartbeat('trustap/v1', $this->plugin_version);
+        $controller->register_routes();
+    }
+
+    public function trustap_register_orders_route()
+    {
+        $controller = new Orders('trustap/v1', $this->plugin_version);
         $controller->register_routes();
     }
 

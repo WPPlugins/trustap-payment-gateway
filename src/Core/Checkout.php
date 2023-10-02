@@ -6,7 +6,8 @@ use Exception;
 use Trustap\PaymentGateway\Helper\Validator;
 use Trustap\PaymentGateway\Helper\Template;
 
-class Checkout {
+class Checkout
+{
 
     public function __construct($controller)
     {
@@ -18,10 +19,7 @@ class Checkout {
      */
     public function payment_fields($description)
     {
-        $args = [
-            'supported_cards' => TRUSTAP_IMAGE_URL . 'supported_cards.png',
-            'description'     => $description
-        ];
+        $args = ['description' => $description];
         $template = new Template();
         echo $template->render('/checkout', 'Description', $args);
     }
@@ -64,11 +62,11 @@ class Checkout {
 
         $time = time();
         $data = [
-            'email'      => Validator::email_address($_POST['billing_email']),
+            'email' => Validator::email_address($_POST['billing_email']),
             'first_name' => Validator::sanitize_string(
                 $_POST['billing_first_name']
             ),
-            'last_name'  => Validator::sanitize_string(
+            'last_name' => Validator::sanitize_string(
                 $_POST['billing_last_name']
             ),
             'tos_acceptance' => [

@@ -226,3 +226,15 @@
 .trustap-autocomplete-item:hover {
     background-color: rgb(226, 226, 226);
 }
+.trustap-confirm-handover .icon {
+    width: 50%;
+    margin: 17px auto 0;
+    display: block;
+}
+.trustap-confirm-handover .button-primary {
+    width: 100%;
+    background: linear-gradient(90deg,#00b6ff,#00eacb) !important;
+    border: none !important;
+    border-radius: 22px !important;
+    font-weight: 700;
+}

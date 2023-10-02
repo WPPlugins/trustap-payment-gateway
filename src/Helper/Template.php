@@ -7,7 +7,7 @@ class Template
     public function render(
         string $path,
         string $file,
-        array $args
+        array $args = []
     ) {
         ob_start();
         extract($args);

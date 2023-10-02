@@ -10,36 +10,43 @@ use Exception;
 use Trustap\PaymentGateway\Core\Checkout;
 use Trustap\PaymentGateway\Core\Service;
 use Trustap\PaymentGateway\Core\Settings;
-use Trustap\PaymentGateway\Core\Tracking;
+use Trustap\PaymentGateway\Core\Orders;
 use Trustap\PaymentGateway\Helper\Validator;
 
 class Gateway extends WC_Payment_Gateway
 {
     public function __construct()
     {
-        $this->id           = 'trustap';
-        $this->icon         = TRUSTAP_IMAGE_URL . 'trustap_logo.svg';
+        $this->id = 'trustap';
+        $this->icon = TRUSTAP_IMAGE_URL . 'supported_cards.png';
         $this->method_title = __('Trustap Payments', 'trustap-payment-gateway');
         $this->method_description = __(
             'Use Trustap as your payment method.',
             'trustap-payment-gateway'
         );
-        $this->supports    = ['products'];
-        $this->title       = $this->get_option('title');
-        $this->description = $this->get_option('description');
-        $this->enabled     = $this->get_option('enabled');
-        $this->testmode    = 'yes' === $this->get_option('testmode');
+        $this->supports = ['products'];
+        $this->title = __(
+            "Credit/Debit Card with Buyer Protection",
+            'trustap-payment-gateway'
+        );
+        $this->description = __(
+            "Trustap is a trusted third party that securely holds your money
+            until your purchase is received.",
+            'trustap-payment-gateway'
+        );
+        $this->enabled = $this->get_option('enabled');
+        $this->confirm_handover = $this->get_option('confirm_handover');
+        $this->testmode = 'yes' === $this->get_option('testmode');
         global $testmode;
-        $testmode          = $this->testmode;
+        $testmode = $this->testmode;
 
         $this->payment_settings = new Settings();
         $this->init_form_fields();
-        $this->set_default_description();
         $this->handle_activation();
         $this->init_settings();
 
         $this->controller = new AbstractController('trustap/v1');
-        $this->checkout   = new Checkout($this->controller);
+        $this->checkout = new Checkout($this->controller);
         $this->action_url = UriEnumerator::ACTION_PAGE_URL();
 
         add_action(
@@ -47,12 +54,12 @@ class Gateway extends WC_Payment_Gateway
             array($this, 'process_admin_options')
         );
 
-        $tracking = new Tracking($this->controller);
-        $tracking->register_order_statuses();
-        $this->service = new Service($this->controller);
+        $this->orders = new Orders($this->controller);
+        $this->service = new Service($this, $this->controller);
     }
 
-    function handle_activation() {
+    function handle_activation()
+    {
         if ($this->get_option('testmode') && !get_option('trustap_test_user_id')) {
             $this->update_option('enabled', false);
         }
@@ -67,19 +74,6 @@ class Gateway extends WC_Payment_Gateway
     public function init_form_fields()
     {
         $this->form_fields = $this->payment_settings::form_fields();
-    }
-
-    private function set_default_description()
-    {
-        $title = "Trustap - Buyer Protection";
-        $description = "Trustap is a trusted third party that securely holds
-            your money until your purchase is received.";
-        if ($this->title !== $title) {
-            $this->update_option("title", "Trustap - Buyer Protection");
-        }
-        if ($this->description !== $description) {
-            $this->update_option("description", $description);
-        }
     }
 
     public function generate_trustap_login_html()
@@ -134,11 +128,11 @@ class Gateway extends WC_Payment_Gateway
         // the item is actually going to be shipped by using those methods.
         $shippable = !empty(WC()->shipping->packages);
 
-        if($order->get_total() * 100 < 100) {
+        if ($order->get_total() * 100 < 100) {
             wc_add_notice(
                 __(
                     "In order to use Trustap Payment Gateway, total price of the order has to be larger than 1.00 " .
-                        get_woocommerce_currency(),
+                    get_woocommerce_currency(),
                     'trustap-payment-gateway'
                 ),
                 'error'
@@ -180,7 +174,7 @@ class Gateway extends WC_Payment_Gateway
         } catch (Exception $error) {
             wc_add_notice($error);
         }
-        
+
         $data = [
             'role' => 'seller',
             'description' => $allproductname,
@@ -235,8 +229,9 @@ class Gateway extends WC_Payment_Gateway
             $response = $this->controller->post_request($endpoint, $_SESSION['buyer_id'], '');
             $body = json_decode($response['body'], true);
             $_SESSION['transaction'] = $body;
-            if ($order->meta_exists('trustap_transaction_ID' &&
-                $order->get_status !== 'payment')
+            if (
+                $order->meta_exists('trustap_transaction_ID' &&
+                    $order->get_status !== 'payment')
             ) {
                 return;
             } else {
@@ -265,13 +260,13 @@ class Gateway extends WC_Payment_Gateway
                 return array(
                     'result' => 'success',
                     'redirect' =>
-                        $this->action_url .
-                        'f2f/transactions/' .
-                        Validator::sanitize_integer($_SESSION['transaction']['id']) .
-                        '/pay_deposit?redirect_uri=' .
-                        get_home_url() .
-                        '/wc-api/trustap_webhook&state=' .
-                        $state
+                    $this->action_url .
+                    'f2f/transactions/' .
+                    Validator::sanitize_integer($_SESSION['transaction']['id']) .
+                    '/pay_deposit?redirect_uri=' .
+                    get_home_url() .
+                    '/wc-api/trustap_webhook&state=' .
+                    $state
                 );
             } else {
                 $state = 'token=' .
@@ -282,16 +277,16 @@ class Gateway extends WC_Payment_Gateway
                 return array(
                     'result' => 'success',
                     'redirect' =>
-                        $this->action_url .
-                        'online/transactions/' .
-                        Validator::sanitize_integer($_SESSION['transaction']['id']) .
-                        '/guest_pay?redirect_uri=' .
-                        get_home_url() .
-                        '/wc-api/trustap_webhook&state=' .
-                        $state
+                    $this->action_url .
+                    'online/transactions/' .
+                    Validator::sanitize_integer($_SESSION['transaction']['id']) .
+                    '/guest_pay?redirect_uri=' .
+                    get_home_url() .
+                    '/wc-api/trustap_webhook&state=' .
+                    $state
                 );
             }
-        } catch(Exception $error) {
+        } catch (Exception $error) {
             wc_add_notice($error);
         }
     }

@@ -41,4 +41,8 @@ class Uri
             'https://actions.stage.trustap.com/' :
             'https://actions.trustap.com/';
     }
+    public static function CONFIRM_HANDOVER_URL(): string
+    {
+        return get_rest_url() . 'trustap/v1/confirm-handover';
+    }
 }
