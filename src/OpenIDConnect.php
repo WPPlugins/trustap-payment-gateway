@@ -2,8 +2,10 @@
 
 namespace Trustap\PaymentGateway;
 
+use Exception;
 use Jumbojett\OpenIDConnectClient;
 use Trustap\PaymentGateway\Enumerators\Uri as UriEnumerator;
+use Trustap\PaymentGateway\Helper\Validator;
 
 class OpenIDConnect
 {
@@ -23,18 +25,34 @@ class OpenIDConnect
         $environment   = $this->getEnvironment();
         $client_id     = get_option("trustap_{$environment}_client_id");
         $client_secret = get_option("trustap_{$environment}_client_secret");
+        $redirect_url  = $environment === "test" ?
+            UriEnumerator::OIDC_TEST_LOGIN() :
+            UriEnumerator::OIDC_LIVE_LOGIN();
 
         $oidc = new OpenIDConnectClient($provider_url, $client_id, $client_secret);
-        $oidc->providerConfigParam(array('token_endpoint' => $provider_url . '/protocol/openid-connect/token'));
+        $oidc->providerConfigParam(
+            array(
+                'token_endpoint' => $provider_url . '/protocol/openid-connect/token'
+            )
+        );
         $oidc->addScope($grants);
-        $oidc->setRedirectURL(UriEnumerator::OIDC_LOGIN());
+        $oidc->setRedirectURL($redirect_url);
         $oidc->authenticate();
 
         $user = $oidc->getVerifiedClaims();
 
-        update_option("trustap_{$environment}_user_id", $this->sanitizeTextString($user->sub));
-        update_option("trustap_{$environment}_email", $this->sanitizeTextString($user->email));
-        update_option("trustap_{$environment}_id_token", $this->sanitizeTextString($oidc->getIdToken()));
+        update_option(
+            "trustap_{$environment}_user_id",
+            Validator::sanitize_string($user->sub)
+        );
+        update_option(
+            "trustap_{$environment}_email",
+            Validator::email_address($user->email)
+        );
+        update_option(
+            "trustap_{$environment}_id_token",
+            Validator::sanitize_string($oidc->getIdToken())
+        );
     }
 
     public function logOut($environment): void
@@ -58,9 +76,13 @@ class OpenIDConnect
 
         // Make sure to redirect if session ended
         try {
-            $oidc = new OpenIDConnectClient($provider_url, $client_id, $client_secret);
+            $oidc = new OpenIDConnectClient(
+                $provider_url,
+                $client_id,
+                $client_secret
+            );
             $oidc->signOut($id_token, $settings_uri);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             if (wp_redirect($settings_uri)) {
                 exit;
             }
@@ -83,10 +105,5 @@ class OpenIDConnect
         return $environment === 'test' ?
             UriEnumerator::SSO_PROVIDER_TEST :
             UriEnumerator::SSO_PROVIDER_LIVE;
-    }
-
-    // TODO: Move this to helper file and separate concerns
-    public function sanitizeTextString($value) {
-        return is_string($value) ? sanitize_textarea_field($value) : exit;
     }
 }

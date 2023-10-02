@@ -2,8 +2,6 @@
 
 namespace Trustap\PaymentGateway\Helper;
 
-use Trustap\PaymentGateway\Enumerators\Message;
-
 class Template
 {
     public function render(

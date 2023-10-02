@@ -5,22 +5,30 @@ namespace Trustap\PaymentGateway\Controller;
 use Trustap\PaymentGateway\OpenIDConnect;
 use Trustap\PaymentGateway\Enumerators\Uri as UriEnumerator;
 use Trustap\PaymentGateway\Controller\AbstractController;
-use WP_Error;
+use Trustap\PaymentGateway\Helper\Validator;
 
 class Settings extends AbstractController
 {
     public function register_routes()
     {
-        register_rest_route($this->namespace, '/oidc-login', array(
+        register_rest_route($this->namespace, '/oidc-test-login', array(
             'methods' => 'GET, POST',
-            'callback'  => array($this, 'oidcAuthenticate'),
+            'callback'  => array($this, 'oidcAuthenticateTest'),
+            'permission_callback' => '__return_true'
+        ));
+
+        register_rest_route($this->namespace, '/oidc-live-login', array(
+            'methods' => 'GET, POST',
+            'callback'  => array($this, 'oidcAuthenticateLive'),
             'permission_callback' => '__return_true'
         ));
 
         register_rest_route($this->namespace, '/oidc-logout', array(
             'methods' => 'GET',
             'callback' => array($this, 'oidcLogout'),
-            'permission_callback' => '__return_true'
+            'permission_callback' => function() {
+                return current_user_can('administrator');
+            }
         ));
 
         register_rest_route($this->namespace, '/save-tracking-details', array(
@@ -31,33 +39,48 @@ class Settings extends AbstractController
     }
 
     /**
-     * Handles OIDC Authentication
+     * Completes an OIDC authentication by adding the user's authentication
+     * details to the current session.
      *
      * @param WP_REST_Request $request Current request.
      */
-    public function oidcAuthenticate($request)
+    public function oidcAuthenticateTest($request)
     {
-        // Decode base 64 and save to database
-        if (
-            $request->get_param('trustap_credentials') &&
-            $request->get_param('environment')
-        ) {
-            $credentials = $request->get_param('trustap_credentials');
-            $credentials = is_string($credentials) ? json_decode(base64_decode(sanitize_textarea_field($credentials))) : exit;
-
-            $environment = $request->get_param('environment');
-            $environment = is_string($environment) ? sanitize_textarea_field($environment) : exit;
-
-            $this->saveCredentials($credentials, $environment);
-            $_SESSION['login_status'] = [
-                'environment' => $environment
-            ];
-            wp_send_json(['data' => 'success'], 200);
-            return;
+        $credentials = $request->get_param('trustap_credentials');
+        if ($credentials) {
+            $this->decodeAndSaveCredentials($credentials, 'test');
         }
 
-        // OIDC Flow
-        $environment = is_string($_SESSION['login_status']['environment']) ? sanitize_textarea_field($_SESSION['login_status']['environment']) : exit;
+        $this->handleOidcFlow('test');
+    }
+
+    /**
+     * Completes an OIDC authentication by adding the user's authentication
+     * details to the current session.
+     *
+     * @param WP_REST_Request $request Current request.
+     */
+    public function oidcAuthenticateLive($request)
+    {
+        $credentials = $request->get_param('trustap_credentials');
+        if ($credentials) {
+            $this->decodeAndSaveCredentials($credentials, 'live');
+        }
+
+        $this->handleOidcFlow('live');
+    }
+
+    public function decodeAndSaveCredentials($base64_credentials , $environment) {
+        if (!is_string($base64_credentials )) {
+            exit;
+        }
+        $sanitized_credentials = sanitize_textarea_field($base64_credentials );
+        $credentials = json_decode(base64_decode($sanitized_credentials));
+        $this->saveCredentials($credentials, $environment);
+        wp_send_json(['data' => 'success'], 200);
+    }
+
+    public function handleOidcFlow($environment) {
         $oidc = new OpenIDConnect($environment);
         $oidc->logIn("basic_ls:offline_create p2p_ls:offline_create basic_ls:offline_accept_listing basic_tx:offline_track p2p_tx:offline_accept_deposit p2p_tx:offline_confirm_handover");
         $settings_uri =
@@ -76,16 +99,9 @@ class Settings extends AbstractController
      */
     public static function oidcLogout($request)
     {
-        if (!current_user_can('administrator')) {
-            throw new \Exception(__(
-                'Only an administrator can do this action',
-                'trustap-payment-gateway'
-            ));
-        }
-
         $environment = $request->get_param('environment');
-        $environment = is_string($environment) ? sanitize_textarea_field($environment) : exit;
-        
+        $environment = Validator::sanitize_string($environment);
+
         $oidc = new OpenIDConnect($environment);
         $oidc->logOut($environment);
     }
@@ -93,10 +109,10 @@ class Settings extends AbstractController
     public function saveTrackingDetails($request)
     {
         $carrier = $request->get_param('carrier');
-        $carrier = is_string($carrier) ? sanitize_textarea_field($carrier) : exit;
+        $carrier = Validator::sanitize_string($carrier);
 
         $tracking_code = $request->get_param('trackingCode');
-        $tracking_code = is_string($tracking_code) ? sanitize_textarea_field($tracking_code) : exit;
+        $tracking_code = Validator::sanitize_string($tracking_code);
 
         if ($carrier === "other") {
             $carrier = sanitize_textarea_field(
@@ -110,20 +126,28 @@ class Settings extends AbstractController
         ];
 
         $order_id = $request->get_param('orderId');
-        $order_id = is_string($order_id) ? sanitize_textarea_field($order_id) : exit;
+        $order_id = Validator::sanitize_string($order_id);
 
         $order = wc_get_order($order_id);
         $transaction_id = $order->get_meta('trustap_transaction_ID');
 
-        $response = $this->post_request(
+        $raw_response = $this->post_request(
             "transactions/{$transaction_id}/track",
-            $GLOBALS['seller_id'],
+            $this->seller_id,
             $data
         );
-        if (!is_wp_error($response)) {
-            $order->update_status('shipped');
-            wp_send_json($response, 200);
+        $response = json_decode($raw_response['body']);
+        
+        if (!array_key_exists("status", $response)) {
+            wp_send_json($response, 500);
+            return;
         }
+        if ($response->status !== "tracked") {
+            wp_send_json($response, 500);
+            return;
+        }
+        $order->update_status('shipped');
+        wp_send_json($response, 200);
     }
 
     public static function saveCredentials($credentials, $environment)

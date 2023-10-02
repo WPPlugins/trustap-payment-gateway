@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit248457ee42097b88dc194f10807a718a
+class ComposerStaticInitd7fe0e4f22f6a3e37a5addf11945b3d3
 {
     public static $files = array (
         'decc78cc4436b1292c6c0d151b19445c' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/bootstrap.php',
@@ -56,12 +56,19 @@ class ComposerStaticInit248457ee42097b88dc194f10807a718a
         'ParagonIE\\ConstantTime\\Hex' => __DIR__ . '/..' . '/paragonie/constant_time_encoding/src/Hex.php',
         'ParagonIE\\ConstantTime\\RFC4648' => __DIR__ . '/..' . '/paragonie/constant_time_encoding/src/RFC4648.php',
         'Trustap\\PaymentGateway\\Controller\\AbstractController' => __DIR__ . '/../..' . '/src/Controller/AbstractController.php',
+        'Trustap\\PaymentGateway\\Controller\\Heartbeat' => __DIR__ . '/../..' . '/src/Controller/Heartbeat.php',
         'Trustap\\PaymentGateway\\Controller\\Settings' => __DIR__ . '/../..' . '/src/Controller/Settings.php',
+        'Trustap\\PaymentGateway\\Core\\Checkout' => __DIR__ . '/../..' . '/src/Core/Checkout.php',
+        'Trustap\\PaymentGateway\\Core\\Service' => __DIR__ . '/../..' . '/src/Core/Service.php',
+        'Trustap\\PaymentGateway\\Core\\Settings' => __DIR__ . '/../..' . '/src/Core/Settings.php',
+        'Trustap\\PaymentGateway\\Core\\Tracking' => __DIR__ . '/../..' . '/src/Core/Tracking.php',
         'Trustap\\PaymentGateway\\Enumerators\\Message' => __DIR__ . '/../..' . '/src/Enumerators/Message.php',
         'Trustap\\PaymentGateway\\Enumerators\\Uri' => __DIR__ . '/../..' . '/src/Enumerators/Uri.php',
         'Trustap\\PaymentGateway\\Gateway' => __DIR__ . '/../..' . '/src/Gateway.php',
         'Trustap\\PaymentGateway\\Helper\\Template' => __DIR__ . '/../..' . '/src/Helper/Template.php',
+        'Trustap\\PaymentGateway\\Helper\\Validator' => __DIR__ . '/../..' . '/src/Helper/Validator.php',
         'Trustap\\PaymentGateway\\OpenIDConnect' => __DIR__ . '/../..' . '/src/OpenIDConnect.php',
+        'Trustap\\PaymentGateway\\PluginInitializer' => __DIR__ . '/../..' . '/src/PluginInitializer.php',
         'phpseclib3\\Common\\Functions\\Strings' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Common/Functions/Strings.php',
         'phpseclib3\\Crypt\\AES' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Crypt/AES.php',
         'phpseclib3\\Crypt\\Blowfish' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Crypt/Blowfish.php',
@@ -396,9 +403,9 @@ class ComposerStaticInit248457ee42097b88dc194f10807a718a
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit248457ee42097b88dc194f10807a718a::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit248457ee42097b88dc194f10807a718a::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit248457ee42097b88dc194f10807a718a::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitd7fe0e4f22f6a3e37a5addf11945b3d3::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitd7fe0e4f22f6a3e37a5addf11945b3d3::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitd7fe0e4f22f6a3e37a5addf11945b3d3::$classMap;
 
         }, null, ClassLoader::class);
     }
