@@ -34,35 +34,28 @@ class Gateway extends WC_Payment_Gateway
             until your purchase is received.",
             'trustap-payment-gateway'
         );
-        $this->enabled = $this->get_option('enabled');
         $this->confirm_handover = $this->get_option('confirm_handover');
+        $this->enabled = $this->get_option('enabled');
         $this->testmode = 'yes' === $this->get_option('testmode');
         global $testmode;
         $testmode = $this->testmode;
-
         $this->payment_settings = new Settings();
         $this->init_form_fields();
         $this->handle_activation();
         $this->init_settings();
-
         $this->controller = new AbstractController('trustap/v1');
         $this->checkout = new Checkout($this->controller);
         $this->action_url = UriEnumerator::ACTION_PAGE_URL();
-
         add_action(
             "woocommerce_update_options_payment_gateways_{$this->id}",
             array($this, 'process_admin_options')
         );
-
         $this->orders = new Orders($this->controller);
         $this->service = new Service($this, $this->controller);
     }
 
     function handle_activation()
     {
-        if ($this->get_option('testmode') && !get_option('trustap_test_user_id')) {
-            $this->update_option('enabled', false);
-        }
         if (!$this->get_option('testmode') && !get_option('trustap_live_user_id')) {
             $this->update_option('enabled', false);
         }
@@ -71,6 +64,7 @@ class Gateway extends WC_Payment_Gateway
     /**
      * WooCommerce Payment Gateway settings form
      */
+
     public function init_form_fields()
     {
         $this->form_fields = $this->payment_settings::form_fields();
@@ -96,6 +90,26 @@ class Gateway extends WC_Payment_Gateway
     {
         $this->checkout->validate_fields();
     }
+
+    function get_billing_details($order_id) {
+        $order = wc_get_order($order_id);
+
+        $billing_details = array();
+
+        if ($order) {
+            $billing_details['line1'] = $order->get_billing_address_1();
+            $billing_details['city'] = $order->get_billing_city();
+            $billing_details['state'] = $order->get_billing_state();
+            $billing_details['postcode'] = $order->get_billing_postcode();
+            $billing_details['name'] = $order->get_billing_first_name() . ' ' . $order->get_billing_last_name();
+            $billing_details['country'] = $order->get_billing_country();
+            $billing_details['phone'] = $order->get_billing_phone();
+        }
+
+        return $billing_details;
+    }
+
+
     /*
      * We're processing the payments here
      */
@@ -252,9 +266,10 @@ class Gateway extends WC_Payment_Gateway
             //Set up the token here then pass it via state.
             $action_token = md5(uniqid(mt_rand(), true));
             $_SESSION['token'] = $action_token;
-
+            $billing_details = $this->get_billing_details($orderID);
             if ($GLOBALS['model'] === 'p2p/') {
-                $state = "token={$action_token}:tx_type=p2p:order_id={$orderID}";
+                $state = "token={$action_token}:tx_type=p2p:order_id={$orderID}:name={$billing_details['name']}:line1={$billing_details['line1']}:city={$billing_details['city']}:state={$billing_details['state']}:postcode={$billing_details['postcode']}:country={$billing_details['country']}";
+
                 $state = base64_encode($state);
 
                 return array(
@@ -269,10 +284,8 @@ class Gateway extends WC_Payment_Gateway
                     $state
                 );
             } else {
-                $state = 'token=' .
-                    $action_token .
-                    ':tx_type=online:order_id=' .
-                    $orderID;
+                $this->service->send_shipping_details($orderID);
+                $state = "token={$action_token}:tx_type=online:order_id={$orderID}:name={$billing_details['name']}:line1={$billing_details['line1']}:city={$billing_details['city']}:state={$billing_details['state']}:postcode={$billing_details['postcode']}:country={$billing_details['country']}";
                 $state = base64_encode($state);
                 return array(
                     'result' => 'success',

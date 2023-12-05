@@ -41,7 +41,8 @@ class Heartbeat extends AbstractController
                 'version' => Validator::sanitize_string($this->plugin_version),
                 'server' => Validator::sanitize_url($_SERVER['SERVER_NAME']),
                 'php' => Validator::sanitize_string(phpversion()),
-                'wordpress' => Validator::sanitize_string($wp_version)
+                'wordpress' => Validator::sanitize_string($wp_version),
+                'woocommerce' => Validator::sanitize_string(get_option('woocommerce_version'))
             ],
             200
         );

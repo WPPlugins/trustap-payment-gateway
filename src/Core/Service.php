@@ -28,6 +28,8 @@ class Service
         $this->handle_cancle_on_actions_page();
         $this->handle_incoming_post_requests();
         $this->handle_incoming_get_requests();
+        $this->cleanup_step();
+        die();
     }
 
     private function handle_cancle_on_actions_page()
@@ -422,4 +424,90 @@ class Service
 
         return wc_get_order($order_id);
     }
+
+    public function send_shipping_details($order_id)
+    {
+        $order = wc_get_order($order_id);
+        $shipping_name = $order->get_shipping_first_name() . " " . $order->get_shipping_last_name();
+        $shipping_phone = $order->get_billing_phone();
+        $shipping_address_1 = $order->get_shipping_address_1();
+        $shipping_address_2 = $order->get_shipping_address_2();
+        $shipping_city = $order->get_shipping_city();
+        $shipping_state = $order->get_shipping_state();
+        $shipping_postcode = $order->get_shipping_postcode();
+        $shipping_country = $order->get_shipping_country();
+        $transaction_id = $order->get_meta('trustap_transaction_ID');
+
+        $data = [
+            'name' => $shipping_name,
+            'phone' => $shipping_phone,
+            'city' => $shipping_city,
+            'postal_code' => $shipping_postcode,
+            'state' => $shipping_state,
+            'address_line_1' => $shipping_address_1,
+            'address_line_2' => $shipping_address_2,
+            'country' => $shipping_country
+        ];
+
+        $raw_response = $this->controller->post_request(
+            "/transactions/{$transaction_id}/shipping_details",
+            $this->seller_id,
+            $data
+        );
+
+        $response_status = json_decode($raw_response['response']['code']);
+        $response_body = json_decode($raw_response['body']);
+        if ($response_status != 200) {
+            wp_send_json($response_body, 500);
+            return;
+        }
+    }
+
+    public function cleanup_step(): void
+    {
+        if (!is_plugin_active('woocommerce-shipmate/woocommerce-shipmate.php')) {
+            return;
+        }
+        $this->send_tracking();
+    }
+
+    public function  send_tracking(): void
+    {
+        $orders = wc_get_orders(array(
+            'status' => 'processing',
+        ));
+
+        foreach ($orders as $order) {
+            $carrier = $order->get_meta('_shipmate_carrier');
+            $tracking_code = $order->get_meta('_shipmate_tracking_reference');
+            $transaction_id = $order->get_meta('trustap_transaction_ID');
+            $data = [
+                'tracking_code' => $tracking_code,
+                'carrier' => $carrier
+            ];
+            $response_status = 'N/A';
+            $message = 'No message';
+            if (empty($tracking_code)) {
+                continue;
+            }
+            try {
+                $raw_response = $this->controller->post_request(
+                    "transactions/{$transaction_id}/track",
+                    $this->seller_id,
+                    $data
+                );
+                $response = json_decode($raw_response['body']);
+                $response_status = json_decode($raw_response['response']['code']);
+                $message = $response->code;
+                if ($response_status !=200) {
+                    $order->add_order_note('Oops something went wrong. Please contact Trustap Support with the following transaction ID: ' . $transaction_id );
+                    continue;
+                }
+                $order->update_status("wc-shipped");
+            } catch (Exception $error) {
+                error_log("Error with status $response_status . Message: $message");
+            }
+        }
+    }
 }
+    

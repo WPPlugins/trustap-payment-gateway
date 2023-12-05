@@ -23,8 +23,9 @@ class Settings
                     'trustap-payment-gateway'
                 ),
                 'type' => 'checkbox',
-                'description' => '',
-                'default' => 'no'
+                'description' => 'Enable Trustap payment gateway on checkout',
+                'default' => 'no',
+                'desc_tip' => true,
             ],
             'testmode' => [
                 'title' => __('Test mode', 'trustap-payment-gateway'),
