@@ -76,7 +76,7 @@ class Settings extends AbstractController
 
     public function handleOidcFlow($environment) {
         $oidc = new OpenIDConnect($environment);
-        $oidc->logIn("basic_ls:offline_create p2p_ls:offline_create basic_ls:offline_accept_listing basic_tx:offline_track p2p_tx:offline_accept_deposit p2p_tx:offline_confirm_handover");
+        $oidc->logIn("basic_tx:offline_create_join basic_tx:offline_track p2p_tx:offline_create_join p2p_tx:offline_accept_deposit p2p_tx:offline_confirm_handover");
         $settings_uri =
             admin_url() .
             UriEnumerator::PAYMENT_GATEWAY_SETTINGS;

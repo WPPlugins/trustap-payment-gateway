@@ -190,7 +190,10 @@ class Gateway extends WC_Payment_Gateway
         }
 
         $data = [
-            'role' => 'seller',
+            'buyer_id' => Validator::sanitize_string(
+                $_SESSION['buyer_id']
+            ),
+            'creator_role' => 'seller',
             'description' => $allproductname,
             'currency' => Validator::sanitize_string(
                 $_SESSION['charge']['currency']
@@ -200,7 +203,8 @@ class Gateway extends WC_Payment_Gateway
             ),
             'charge_seller' => Validator::sanitize_integer(
                 $_SESSION['charge']['charge_seller']
-            )
+            ),
+            'seller_id' => $this->controller->seller_id
         ];
         if ($GLOBALS['model'] === 'p2p/') {
             $data['deposit_price'] = Validator::sanitize_integer(
@@ -217,30 +221,16 @@ class Gateway extends WC_Payment_Gateway
             $data['charge'] = Validator::sanitize_integer(
                 $_SESSION['charge']['charge']
             );
-        }
+        };
+        $endpoint = $GLOBALS['model'] .
+            'me/transactions/' .
+            'create_with_guest_user';
 
         try {
             $response = $this->controller->post_request(
-                "{$GLOBALS['model']}me/single_use_listings/create",
+                $endpoint,
                 $this->controller->seller_id,
-                $data
-            );
-            $body = json_decode($response['body'], true);
-            $_SESSION['listing'] = $body;
-        } catch (Exception $error) {
-            wc_add_notice($error);
-        }
-
-        $data = [
-            'buyer_id' => Validator::sanitize_string($_SESSION['buyer_id'])
-        ];
-        $endpoint = $GLOBALS['model'] .
-            'single_use_listings/' .
-            Validator::sanitize_string($_SESSION['listing']['id']) .
-            '/create_transaction_with_guest_buyer';
-
-        try {
-            $response = $this->controller->post_request($endpoint, $_SESSION['buyer_id'], '');
+                $data);
             $body = json_decode($response['body'], true);
             $_SESSION['transaction'] = $body;
             if (
@@ -254,11 +244,9 @@ class Gateway extends WC_Payment_Gateway
                     Validator::sanitize_integer($_SESSION['transaction']['id'])
                 );
             }
+
+
             $order->update_meta_data('model', $GLOBALS['model']);
-            $endpoint = 'transactions/' .
-                Validator::sanitize_integer($_SESSION['transaction']['id']) .
-                '/accept_listing_transaction';
-            $response = $this->controller->post_request($endpoint, $this->controller->seller_id, '');
             $orderID = $order->id;
 
             $order->save();
@@ -275,13 +263,13 @@ class Gateway extends WC_Payment_Gateway
                 return array(
                     'result' => 'success',
                     'redirect' =>
-                    $this->action_url .
-                    'f2f/transactions/' .
-                    Validator::sanitize_integer($_SESSION['transaction']['id']) .
-                    '/pay_deposit?redirect_uri=' .
-                    get_home_url() .
-                    '/wc-api/trustap_webhook&state=' .
-                    $state
+                        $this->action_url .
+                        'f2f/transactions/' .
+                        Validator::sanitize_integer($_SESSION['transaction']['id']) .
+                        '/pay_deposit?redirect_uri=' .
+                        get_home_url() .
+                        '/wc-api/trustap_webhook&state=' .
+                        $state
                 );
             } else {
                 $this->service->send_shipping_details($orderID);
@@ -290,13 +278,13 @@ class Gateway extends WC_Payment_Gateway
                 return array(
                     'result' => 'success',
                     'redirect' =>
-                    $this->action_url .
-                    'online/transactions/' .
-                    Validator::sanitize_integer($_SESSION['transaction']['id']) .
-                    '/guest_pay?redirect_uri=' .
-                    get_home_url() .
-                    '/wc-api/trustap_webhook&state=' .
-                    $state
+                        $this->action_url .
+                        'online/transactions/' .
+                        Validator::sanitize_integer($_SESSION['transaction']['id']) .
+                        '/guest_pay?redirect_uri=' .
+                        get_home_url() .
+                        '/wc-api/trustap_webhook&state=' .
+                        $state
                 );
             }
         } catch (Exception $error) {

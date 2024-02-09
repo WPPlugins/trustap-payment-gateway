@@ -49,6 +49,12 @@ class Checkout
                 'error'
             );
             return false;
+        if (empty($_POST['billing_country'])) {
+           wc_add_notice(
+             __('Country is required!', 'trustap-payment-gateway'),
+             'error'
+           );
+        }
         }
         if (!$this->trustap_tos_accepted()) {
             wc_add_notice(
@@ -68,6 +74,9 @@ class Checkout
             ),
             'last_name' => Validator::sanitize_string(
                 $_POST['billing_last_name']
+            ),
+            'country_code' => Validator::sanitize_string(
+                $_POST['billing_country']
             ),
             'tos_acceptance' => [
                 'unix_timestamp' => $time,
