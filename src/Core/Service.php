@@ -4,6 +4,7 @@ namespace Trustap\PaymentGateway\Core;
 
 use Exception;
 use Trustap\PaymentGateway\Helper\Validator;
+use Automattic\WooCommerce\Utilities\OrderUtil;
 
 class Service
 {
@@ -82,6 +83,12 @@ class Service
             ) {
                 exit();
             }
+
+            if ($_GET['code'] === 'processing') {
+
+                $this->display_payment_review_screen();
+            }
+
             if (!isset($_GET['tx_id'])) {
                 exit();
             }
@@ -171,10 +178,19 @@ class Service
                 return;
             }
 
-            $order_id = $this->get_order_by_transaction_id($transaction_id);
-            $order = wc_get_order($order_id);
+            $order = $this->get_order_by_transaction_id($transaction_id);
             $order->update_status('completed');
         }
+    }
+
+    private  function display_payment_review_screen()
+    {
+
+        $transaction_id = Validator::sanitize_string($_GET['tx_id']);
+        $order_raw = $this->get_order_by_transaction_id($transaction_id);
+        $order_data = json_decode($order_raw, true);
+        $order_id = $order_data['id'];
+        include(plugin_dir_path(__FILE__) . '../View/payment_review/payment_review.php');
     }
 
     private function accept_deposit($transaction_id, $order)
@@ -236,8 +252,7 @@ class Service
                 return;
             }
 
-            $order_id = $this->get_order_by_transaction_id($transaction_id);
-            $order = wc_get_order($order_id);
+            $order = $this->get_order_by_transaction_id($transaction_id);
             $order->update_status('refunded');
         }
     }
@@ -245,8 +260,7 @@ class Service
     private function cancel_order($transaction_id)
     {
         global $woocommerce;
-        $order_id = $this->get_order_by_transaction_id($transaction_id);
-        $order = wc_get_order($order_id);
+        $order = $this->get_order_by_transaction_id($transaction_id);
         $order->update_status('cancelled');
     }
 
@@ -267,145 +281,180 @@ class Service
 
     public function p2p_webhook()
     {
-        if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-            $transaction_id = (int) Validator::sanitize_string($_GET['tx_id']);
-            if (!$this->is_deposit_paid($transaction_id)) {
-                exit();
-            }
+        try {
+            if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+                $transaction_id = (int) Validator::sanitize_string($_GET['tx_id']);
+                if (!$this->is_deposit_paid($transaction_id)) {
+                    exit();
+                }
 
-            global $woocommerce;
-            $order_id = $this->get_order_by_transaction_id($transaction_id);
-            $order = wc_get_order($order_id);
-            $order->payment_complete();
-            $order->add_order_note(
-                __('Paid and confirmed', 'trustap-payment-gateway'),
-                true
-            );
-            $woocommerce->cart->empty_cart();
-            $this->accept_deposit($transaction_id, $order);
-            $this->handle_handover_confirmation($transaction_id, $order);
-
-            return wp_redirect($this->wc_payment_gateway->get_return_url($order));
-        } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
-            $body_webhook = $this->preformat_incoming_post_request();
-
-            $this->handle_refund('p2p');
-
-            if (
-                $body_webhook->code !== "p2p_tx.deposit_paid" &&
-                $body_webhook->code !== "p2p_tx.cancelled" &&
-                $body_webhook->code !== "p2p_tx.buyer_handover_confirmed" &&
-                $body_webhook->code !== "p2p_tx.seller_handover_confirmed"
-            ) {
-                wc_add_notice(
-                    __('Please try again.', 'trustap-payment-gateway'),
-                    'error'
-                );
-                exit();
-            }
-
-            $transaction_id = Validator::sanitize_string(
-                $body_webhook->target_id
-            );
-
-            if ($body_webhook->code === "p2p_tx.cancelled") {
-                $this->cancel_order($transaction_id);
-                exit();
-            }
-
-            if (!$this->is_deposit_paid($transaction_id)) {
-                exit();
-            }
-
-            global $woocommerce;
-            $order_id = $this->get_order_by_transaction_id($transaction_id);
-            $order = wc_get_order($order_id);
-
-            if ($body_webhook->code === "p2p_tx.deposit_paid") {
+                global $woocommerce;
+                $order = $this->get_order_by_transaction_id($transaction_id);
                 $order->payment_complete();
                 $order->add_order_note(
                     __('Paid and confirmed', 'trustap-payment-gateway'),
                     true
                 );
+                $woocommerce->cart->empty_cart();
+                $this->accept_deposit($transaction_id, $order);
+                $this->handle_handover_confirmation($transaction_id, $order);
+
+                return wp_redirect($this->wc_payment_gateway->get_return_url($order));
+            } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+                $body_webhook = $this->preformat_incoming_post_request();
+
+                $this->handle_refund('p2p');
+
+                if (
+                    $body_webhook->code !== "p2p_tx.deposit_paid" &&
+                    $body_webhook->code !== "p2p_tx.cancelled" &&
+                    $body_webhook->code !== "p2p_tx.buyer_handover_confirmed" &&
+                    $body_webhook->code !== "p2p_tx.seller_handover_confirmed"
+                ) {
+                    wc_add_notice(
+                        __('Please try again.', 'trustap-payment-gateway'),
+                        'error'
+                    );
+                    exit();
+                }
+
+                $transaction_id = Validator::sanitize_string(
+                    $body_webhook->target_id
+                );
+
+                if ($body_webhook->code === "p2p_tx.cancelled") {
+                    $this->cancel_order($transaction_id);
+                    exit();
+                }
+
+                if (!$this->is_deposit_paid($transaction_id)) {
+                    exit();
+                }
+
+                global $woocommerce;
+                $order = $this->get_order_by_transaction_id($transaction_id);
+
+                if ($body_webhook->code === "p2p_tx.deposit_paid") {
+                    $order->payment_complete();
+                    $order->add_order_note(
+                        __('Paid and confirmed', 'trustap-payment-gateway'),
+                        true
+                    );
+                }
+
+                if (
+                    $body_webhook->code === "p2p_tx.buyer_handover_confirmed" ||
+                    $body_webhook->code === "p2p_tx.seller_handover_confirmed"
+                ) {
+                    $order->update_status('handoverconfirmed');
+                    exit();
+                }
+
+                $this->accept_deposit($transaction_id, $order);
+                $this->handle_handover_confirmation($transaction_id, $order);
+
+                status_header(200);
             }
-
-            if (
-                $body_webhook->code === "p2p_tx.buyer_handover_confirmed" ||
-                $body_webhook->code === "p2p_tx.seller_handover_confirmed"
-            ) {
-                $order->update_status('handoverconfirmed');
-                exit();
+        } catch (Exception $e) {
+            if (function_exists('wc_get_logger')) {
+                $logger = wc_get_logger();
+                $logger->error('p2p_webhook error has occured: ' . $e->getMessage(), array('source' => 'trustap_payment_gateway'));
             }
+                wc_add_notice(
+                    __('An error occurred. Please try again later.', 'trustap-payment-gateway'),
+                    'error'
+                );
 
-            $this->accept_deposit($transaction_id, $order);
-            $this->handle_handover_confirmation($transaction_id, $order);
+            };
 
-            status_header(200);
-        }
     }
 
     public function online_webhook()
     {
-        if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        try {
+            if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
-            $transaction_id = (int) Validator::sanitize_string($_GET['tx_id']);
-            if (!$this->is_paid($transaction_id)) {
-                exit();
+                $transaction_id = (int)Validator::sanitize_string($_GET['tx_id']);
+                if (!$this->is_paid($transaction_id)) {
+                    exit();
+                }
+
+                global $woocommerce;
+                $order = $this->get_order_by_transaction_id($transaction_id);
+                $order->payment_complete();
+                $woocommerce->cart->empty_cart();
+                return wp_redirect($this->wc_payment_gateway->get_return_url($order));
+            } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+                $body_webhook = $this->preformat_incoming_post_request();
+
+                if (
+                    $body_webhook->code !== "basic_tx.paid" &&
+                    $body_webhook->code !== "basic_tx.delivered" &&
+                    $body_webhook->code !== "basic_tx.funds_released" &&
+                    $body_webhook->code !== "basic_tx.cancelled" &&
+                    $body_webhook->code !== "basic_tx.deposit_refunded"
+                ) {
+                    wc_add_notice(
+                        __('Please try again.', 'trustap-payment-gateway'),
+                        'error'
+                    );
+                    throw new Exception("Invalid webhook code received: {$body_webhook->code}");
+                }
+
+                $this->handle_refund('online');
+                $this->delivery_handler();
+
+                $transaction_id = Validator::sanitize_string($body_webhook->target_id);
+
+                if ($body_webhook->code === "basic_tx.cancelled") {
+                    $this->cancel_order($transaction_id);
+                    exit();
+                }
+
+                if (!$this->is_paid($transaction_id)) {
+                    exit();
+                }
+
+                global $woocommerce;
+                $order = $this->get_order_by_transaction_id($transaction_id);
+                $order->payment_complete();
             }
-
-            global $woocommerce;
-            $order_id = $this->get_order_by_transaction_id($transaction_id);
-            $order = wc_get_order($order_id);
-            $order->payment_complete();
-            $woocommerce->cart->empty_cart();
-            return wp_redirect($this->wc_payment_gateway->get_return_url($order));
-        } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $body_webhook = $this->preformat_incoming_post_request();
-
-            if (
-                $body_webhook->code !== "basic_tx.paid" &&
-                $body_webhook->code !== "basic_tx.delivered" &&
-                $body_webhook->code !== "basic_tx.funds_released" &&
-                $body_webhook->code !== "basic_tx.cancelled" &&
-                $body_webhook->code !== "basic_tx.deposit_refunded"
-            ) {
-                wc_add_notice(
-                    __('Please try again.', 'trustap-payment-gateway'),
-                    'error'
-                );
-                exit();
+            status_header(200);
+        } catch (Exception $e) {
+            if (function_exists('wc_get_logger')) {
+                $logger = wc_get_logger();
+                $logger->error('online_webhook error has occured: ' . $e->getMessage(), array('source' => 'trustap_payment_gateway'));
             }
-
-            $this->handle_refund('online');
-            $this->delivery_handler();
-
-            $transaction_id = Validator::sanitize_string($body_webhook->target_id);
-
-            if ($body_webhook->code === "basic_tx.cancelled") {
-                $this->cancel_order($transaction_id);
-                exit();
-            }
-
-            if (!$this->is_paid($transaction_id)) {
-                exit();
-            }
-
-            global $woocommerce;
-            $order_id = $this->get_order_by_transaction_id($transaction_id);
-            $order = wc_get_order($order_id);
-            $order->payment_complete();
-        }
-        status_header(200);
+            wc_add_notice(
+                __('An error occurred. Please try again later.', 'trustap-payment-gateway'),
+                'error'
+            );
+        };
     }
 
     public static function get_order_by_transaction_id($transaction_id)
     {
         global $wpdb;
+        $order_id = null;
+        if (OrderUtil::custom_orders_table_usage_is_enabled()) {
+            $order_id = $wpdb->get_var(
+                $wpdb->prepare(
+                    "
+            SELECT order_id 
+            FROM {$wpdb->prefix}wc_orders_meta 
+            WHERE meta_key = 'trustap_transaction_ID' 
+            AND meta_value = %s
+            ",
+                    $transaction_id
+                )
+            );
 
-        $order_id = $wpdb->get_var(
-            $wpdb->prepare(
-                "
+
+        } else {
+            $order_id = $wpdb->get_var(
+                $wpdb->prepare(
+                    "
                     SELECT DISTINCT ID FROM
                     $wpdb->posts as posts
                     LEFT JOIN $wpdb->postmeta as meta
@@ -413,18 +462,18 @@ class Service
                         WHERE meta.meta_value = %s
                         AND meta.meta_key = %s
                 ",
-                $transaction_id,
-                'trustap_transaction_ID'
-            )
-        );
+                    $transaction_id,
+                    'trustap_transaction_ID'
+                )
+            );
 
+        }
         if (empty($order_id)) {
             return false;
         }
 
         return wc_get_order($order_id);
     }
-
     public function send_shipping_details($order_id)
     {
         $order = wc_get_order($order_id);

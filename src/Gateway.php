@@ -194,7 +194,7 @@ class Gateway extends WC_Payment_Gateway
                 $_SESSION['buyer_id']
             ),
             'creator_role' => 'seller',
-            'description' => $allproductname,
+            'description' => 'Order ID ' . $order_id . ': ' . $allproductname,
             'currency' => Validator::sanitize_string(
                 $_SESSION['charge']['currency']
             ),
