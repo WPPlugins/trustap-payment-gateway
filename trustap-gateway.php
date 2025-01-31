@@ -16,7 +16,7 @@ if (! defined('ABSPATH')) {
 /* 
  * When updating this value, don't forget to update the value in the DocBlock
  */
-$version = "1.4.1";
+$version = "1.4.4";
 
 /*
  * Plugin Name: Trustap - WooCommerce Payment Gateway
