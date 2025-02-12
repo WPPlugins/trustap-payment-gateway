@@ -8,7 +8,8 @@
         }
     },
     "require": {
-        "jumbojett/openid-connect-php": "^0.9.6"
+        "jumbojett/openid-connect-php": "^0.9.6",
+        "paragonie/constant_time_encoding": "^2.0"
     },
     "config": {
         "optimize-autoloader": true

@@ -90,8 +90,16 @@ class PluginInitializer {
             '1.0.0'
         );
 
+        wp_register_style(
+            'trustap-accept-complaint', 
+            TRUSTAP_STYLE_URL . 'accept_complaint.css', 
+            array(), 
+            '1.0.0' 
+        );
+
         wp_enqueue_style('trustap-checkout');
         wp_enqueue_style('trustap-payment-settings');
+        wp_enqueue_style('trustap-accept-complaint');
     }
 
     public function register_scripts() {
@@ -107,6 +115,14 @@ class PluginInitializer {
             TRUSTAP_JS_URL . 'autocomplete.js',
             '',
             '1.0.0'
+        );
+
+        wp_register_script(
+            'trustap-accept-complaint',
+            TRUSTAP_JS_URL . 'accept_complaint.js',
+            array('jquery'),
+            '1.0.0',
+            true
         );
     }
 }

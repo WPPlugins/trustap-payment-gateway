@@ -45,4 +45,8 @@ class Uri
     {
         return get_rest_url() . 'trustap/v1/confirm-handover';
     }
+    public static function ACCEPT_COMPLAINT_URL(): string
+    {
+        return get_rest_url() . 'trustap/v1/accept-complaint';
+    }
 }

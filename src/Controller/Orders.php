@@ -23,6 +23,14 @@ class Orders extends AbstractController
                 return current_user_can('administrator');
             }
         ));
+
+        register_rest_route($this->namespace, '/accept-complaint', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'accept_complaint'),
+            'permission_callback' => function() {
+                return current_user_can('administrator');
+            }
+        ));
     }
 
     public function save_tracking_details($request)
@@ -91,4 +99,39 @@ class Orders extends AbstractController
         $order = wc_get_order($order_id);
         $order->update_status('handoverconfirmed');
     }
+
+    public function accept_complaint($request)
+    {
+        $order_id = $request->get_param('orderId');
+        $order = wc_get_order($order_id);
+        $transaction_id = $order->get_meta('trustap_transaction_ID');
+        $tx_type = $order->get_meta('model');
+        $data = ['transactionId' => $transaction_id];
+        $url = "/{$tx_type}transactions/{$transaction_id}/accept_complaint";
+        $raw_response = $this->post_request(
+            $url,
+            $this->seller_id,
+            $data
+        );
+        
+
+        $response_status = json_decode($raw_response['response']["code"]);
+        $response_body = json_decode($raw_response['body']);
+        
+
+        if ($response_status != 200) {
+            wp_send_json_error([
+                'message' => 'Failed to accept complaint',
+                'details' => $response_body
+            ]);
+            return;
+        }
+    
+        wp_send_json_success([
+            'message' => 'Complaint accepted successfully',
+            'order_id' => $order_id
+        ]);
+}
+
+
 }

@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit828abc18aefd462e2a82cc3d80e7b818
+class ComposerStaticInitdec27cb1b93930b7f2e8b87ab0a7f337
 {
     public static $files = array (
         'decc78cc4436b1292c6c0d151b19445c' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/bootstrap.php',
@@ -41,6 +41,7 @@ class ComposerStaticInit828abc18aefd462e2a82cc3d80e7b818
     );
 
     public static $classMap = array (
+        'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
         'Jumbojett\\OpenIDConnectClient' => __DIR__ . '/..' . '/jumbojett/openid-connect-php/src/OpenIDConnectClient.php',
         'Jumbojett\\OpenIDConnectClientException' => __DIR__ . '/..' . '/jumbojett/openid-connect-php/src/OpenIDConnectClient.php',
         'ParagonIE\\ConstantTime\\Base32' => __DIR__ . '/..' . '/paragonie/constant_time_encoding/src/Base32.php',
@@ -230,8 +231,10 @@ class ComposerStaticInit828abc18aefd462e2a82cc3d80e7b818
         'phpseclib3\\Exception\\FileNotFoundException' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Exception/FileNotFoundException.php',
         'phpseclib3\\Exception\\InconsistentSetupException' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Exception/InconsistentSetupException.php',
         'phpseclib3\\Exception\\InsufficientSetupException' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Exception/InsufficientSetupException.php',
+        'phpseclib3\\Exception\\InvalidPacketLengthException' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Exception/InvalidPacketLengthException.php',
         'phpseclib3\\Exception\\NoKeyLoadedException' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Exception/NoKeyLoadedException.php',
         'phpseclib3\\Exception\\NoSupportedAlgorithmsException' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Exception/NoSupportedAlgorithmsException.php',
+        'phpseclib3\\Exception\\TimeoutException' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Exception/TimeoutException.php',
         'phpseclib3\\Exception\\UnableToConnectException' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Exception/UnableToConnectException.php',
         'phpseclib3\\Exception\\UnsupportedAlgorithmException' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Exception/UnsupportedAlgorithmException.php',
         'phpseclib3\\Exception\\UnsupportedCurveException' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Exception/UnsupportedCurveException.php',
@@ -407,9 +410,9 @@ class ComposerStaticInit828abc18aefd462e2a82cc3d80e7b818
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit828abc18aefd462e2a82cc3d80e7b818::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit828abc18aefd462e2a82cc3d80e7b818::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit828abc18aefd462e2a82cc3d80e7b818::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitdec27cb1b93930b7f2e8b87ab0a7f337::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitdec27cb1b93930b7f2e8b87ab0a7f337::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitdec27cb1b93930b7f2e8b87ab0a7f337::$classMap;
 
         }, null, ClassLoader::class);
     }

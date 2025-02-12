@@ -14,7 +14,10 @@ class Orders
         add_filter('wc_order_statuses', array($this, 'add_order_statuses'));
         add_action('add_meta_boxes', array($this, 'add_shipping_details_meta_box'));
         add_action('add_meta_boxes', array($this, 'add_confirm_handover_meta_box'));
+        add_action('add_meta_boxes', array($this, 'add_accept_complaint_meta_box'));
     }
+
+    
 
     public function add_shipping_details_meta_box()
     {
@@ -44,6 +47,7 @@ class Orders
         global $post;
         $order = wc_get_order($post->ID);
 
+
         if (!$order) {
             return;
         }
@@ -65,6 +69,44 @@ class Orders
             'high'
         );
     }
+
+    public function add_accept_complaint_meta_box()
+    {
+        global $post;
+        $order = wc_get_order($post->ID);
+        
+        if (!$order) {
+            return;
+        }
+    
+        if ($order->has_status('complainedbybuyer')) {
+            add_meta_box(
+                'trustap-accept-complaint-meta-box',
+                'Trustap Accept Complaint',
+                array($this, 'accept_complaint_meta_box'),
+                'shop_order',
+                'side',
+                'high'
+            );
+        }
+    }
+    
+
+    public function accept_complaint_meta_box()
+{
+    global $post;
+    $order = wc_get_order($post->ID);
+    
+    $args = [
+        'accept_complaint_url' => rest_url('trustap/v1/accept-complaint'),
+        'nonce' => wp_create_nonce('wp_rest')
+    ];
+
+    $template = new Template();
+    echo $template->render('settings', 'AcceptComplaint', $args);
+}
+
+
 
     public function shipping_details_meta_box()
     {
@@ -148,6 +190,20 @@ class Orders
                 'show_in_admin_status_list' => true,
                 'show_in_admin_all_list' => true,
                 'exclude_from_search' => false
+            ],
+            'wc-complainedbybuyer' => [
+                'label' => 'Complained by Buyer',
+                'public' => true,
+                'show_in_admin_status_list' => true,
+                'show_in_admin_all_list' => true,
+                'exclude_from_search' => false
+            ],
+            'wc-refundedtobuyer' => [
+                'label' => 'Refunded to Buyer',
+                'public' => true,
+                'show_in_admin_status_list' => true,
+                'show_in_admin_all_list' => true,
+                'exclude_from_search' => false
             ]
         ];
 
@@ -172,6 +228,18 @@ class Orders
                 );
                 $new_order_statuses['wc-handoverconfirmed'] = __(
                     'Handover confirmed',
+                    'trustap-payment-gateway'
+                );
+                $new_order_statuses['wc-complainedbybuyer'] = __(
+                    'Complained by Buyer',
+                    'trustap-payment-gateway'
+                );
+                $new_order_statuses['wc-complaintaccepted'] = __(
+                    'Complaint Accepted',
+                    'trustap-payment-gateway'
+                );
+                $new_order_statuses['wc-refundedtobuyer'] = __(
+                    'Refunded to Buyer',
                     'trustap-payment-gateway'
                 );
             }

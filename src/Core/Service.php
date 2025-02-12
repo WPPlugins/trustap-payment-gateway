@@ -236,27 +236,6 @@ class Service
         }
     }
 
-    private function handle_refund($tx_type)
-    {
-        $body_webhook = $this->preformat_incoming_post_request();
-        if (
-            $body_webhook->code === "p2p_tx.funds_refunded" ||
-            $body_webhook->code === "basic_tx.deposit_refunded"
-        ) {
-            $transaction_id = Validator::sanitize_string(
-                $body_webhook->target_id
-            );
-
-            $body = $this->get_transaction($tx_type, $transaction_id);
-            if ($body['released_to_seller']) {
-                return;
-            }
-
-            $order = $this->get_order_by_transaction_id($transaction_id);
-            $order->update_status('refunded');
-        }
-    }
-
     private function cancel_order($transaction_id)
     {
         global $woocommerce;
@@ -304,18 +283,38 @@ class Service
 
                 $body_webhook = $this->preformat_incoming_post_request();
 
-                $this->handle_refund('p2p');
-
                 if (
                     $body_webhook->code !== "p2p_tx.deposit_paid" &&
                     $body_webhook->code !== "p2p_tx.cancelled" &&
                     $body_webhook->code !== "p2p_tx.buyer_handover_confirmed" &&
-                    $body_webhook->code !== "p2p_tx.seller_handover_confirmed"
+                    $body_webhook->code !== "p2p_tx.seller_handover_confirmed" &&
+                    $body_webhook->code !== "p2p_tx.complained" &&
+                    $body_webhook->code !== "p2p_tx.deposit_refunded"
                 ) {
                     wc_add_notice(
                         __('Please try again.', 'trustap-payment-gateway'),
                         'error'
                     );
+                    exit();
+                }
+
+                if ($body_webhook->code === "p2p_tx.complained") {
+                    $transaction_id = Validator::sanitize_string($body_webhook->target_id);
+                    $order = $this->get_order_by_transaction_id($transaction_id);
+                    if ($order) {
+                        $order->update_status('complainedbybuyer');
+                        $order->add_order_note(__('Complaint raised by the buyer.', 'trustap-payment-gateway'));
+                    }
+                    exit();
+                }
+
+                if ($body_webhook->code === "p2p_tx.deposit_refunded") {
+                    $transaction_id = Validator::sanitize_string($body_webhook->target_id);
+                    $order = $this->get_order_by_transaction_id($transaction_id);
+                    if ($order) {
+                        $order->update_status('refundedtobuyer');
+                        $order->add_order_note(__('Funds were refunded to the buyer.', 'trustap-payment-gateway'));
+                    }
                     exit();
                 }
 
@@ -393,7 +392,9 @@ class Service
                     $body_webhook->code !== "basic_tx.delivered" &&
                     $body_webhook->code !== "basic_tx.funds_released" &&
                     $body_webhook->code !== "basic_tx.cancelled" &&
-                    $body_webhook->code !== "basic_tx.deposit_refunded"
+                    $body_webhook->code !== "basic_tx.deposit_refunded" &&
+                    $body_webhook->code !== "basic_tx.complained" &&
+                    $body_webhook->code !== "basic_tx.funds_refunded"
                 ) {
                     wc_add_notice(
                         __('Please try again.', 'trustap-payment-gateway'),
@@ -402,7 +403,26 @@ class Service
                     throw new Exception("Invalid webhook code received: {$body_webhook->code}");
                 }
 
-                $this->handle_refund('online');
+                if ($body_webhook->code === "basic_tx.complained") {
+                    $transaction_id = Validator::sanitize_string($body_webhook->target_id);
+                    $order = $this->get_order_by_transaction_id($transaction_id);
+                    if ($order) {
+                        $order->update_status('complainedbybuyer');
+                        $order->add_order_note(__('Complaint raised by the buyer.', 'trustap-payment-gateway'));
+                    }
+                    exit();
+                }
+
+                if ($body_webhook->code === "basic_tx.funds_refunded") {
+                    $transaction_id = Validator::sanitize_string($body_webhook->target_id);
+                    $order = $this->get_order_by_transaction_id($transaction_id);
+                    if ($order) {
+                        $order->update_status('refundedtobuyer');
+                        $order->add_order_note(__('Funds were refunded to the buyer.', 'trustap-payment-gateway'));
+                    }
+                    exit();
+                }
+
                 $this->delivery_handler();
 
                 $transaction_id = Validator::sanitize_string($body_webhook->target_id);
