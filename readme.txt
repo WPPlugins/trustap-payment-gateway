@@ -4,7 +4,7 @@ Tags: escrow, gateway, payment, checkout, ecommerce
 Requires at least: 5.0
 Tested up to: 6.8
 Requires PHP: 7.0
-Stable tag: 1.5.2
+Stable tag: 1.5.4
 License: GPL
 License URI: http://www.gnu.org/licenses/gpl.html
 Trustap is an escrow payment gateway for your website, marketplace, classified site or mobile app, with zero transaction fees and zero chargebacks.
