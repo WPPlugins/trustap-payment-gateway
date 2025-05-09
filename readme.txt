@@ -2,7 +2,7 @@
 Contributors: dinotrustap, renatotrustap, mislavtrustap
 Tags: escrow, gateway, payment, checkout, ecommerce
 Requires at least: 5.0
-Tested up to: 6.7
+Tested up to: 6.8
 Requires PHP: 7.0
 Stable tag: 1.5.2
 License: GPL
