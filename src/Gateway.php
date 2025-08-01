@@ -35,6 +35,7 @@ class Gateway extends WC_Payment_Gateway
             'trustap-payment-gateway'
         );
         $this->confirm_handover = $this->get_option('confirm_handover');
+        $this->confirm_handover_period = $this->get_option('confirm_handover_period');
         $this->enabled = $this->get_option('enabled');
         $this->testmode = 'yes' === $this->get_option('testmode');
         global $testmode;
@@ -46,12 +47,19 @@ class Gateway extends WC_Payment_Gateway
         $this->controller = new AbstractController('trustap/v1');
         $this->checkout = new Checkout($this->controller);
         $this->action_url = UriEnumerator::ACTION_PAGE_URL();
+        $this->orders = new Orders($this->controller);
+        $this->service = new Service($this, $this->controller);
+
         add_action(
             "woocommerce_update_options_payment_gateways_{$this->id}",
             array($this, 'process_admin_options')
         );
-        $this->orders = new Orders($this->controller);
-        $this->service = new Service($this, $this->controller);
+        add_action(
+            'ta_delayed_confirm_handover_webhook',
+            array($this->service, 'confirm_handover'),
+            10,
+            2
+        );
     }
 
     function handle_activation()

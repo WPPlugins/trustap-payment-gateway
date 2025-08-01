@@ -17,6 +17,17 @@ function customizeLoginButton() {
     }
 }
 
+function handleConfirmationPeriodInput() {
+    const mode = document.getElementById('woocommerce_trustap_confirm_handover');
+    const confirmationPeriodEl = document.querySelector('.form-table tr:nth-child(4)');
+    if (mode.value === 'semi-automatically') {
+        confirmationPeriodEl.style = "display: table-row;"
+    } else {
+        confirmationPeriodEl.style = "display: none;"
+    }
+}
+
 window.addEventListener('load', (event) => {
     customizeLoginButton();
+    handleConfirmationPeriodInput();
 });

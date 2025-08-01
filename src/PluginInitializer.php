@@ -46,7 +46,7 @@ class PluginInitializer {
 
     public function trustap_register_heartbeat_route()
     {
-        $controller = new Heartbeat('trustap/v1', $this->plugin_version);
+        $controller = new Heartbeat('trustap/v1', $this->plugin_version, $this->gateway);
         $controller->register_routes();
     }
 
@@ -63,7 +63,7 @@ class PluginInitializer {
             add_action('admin_notices', array($this, 'no_woocommerce_trustap_notice'));
             \deactivate_plugins(dirname(__DIR__, 1) . '/trustap-gateway.php');
         } else {
-            new Gateway();
+            $this->gateway = new Gateway();
         }
     }
 

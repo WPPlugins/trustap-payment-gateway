@@ -214,6 +214,19 @@ class Service
     {
         if ($this->wc_payment_gateway->confirm_handover === 'manually') {
             $order->update_status('handoverpending');
+        } else if ($this->wc_payment_gateway->confirm_handover === 'semi-automatically') {
+            # NOTE: Scheduling wordpress events using wordpress alone is reliant
+            # on traffic and is therefore unreliable by itself.
+            $confirm_handover_period_hours =
+                $this->wc_payment_gateway->confirm_handover_period * 3600;
+            $confirm_handover_time = time() + $confirm_handover_period_hours;
+            $args = [ 'transaction_id' => $transaction_id, 'order' => $order];
+            wp_schedule_single_event(
+                $confirm_handover_time,
+                'ta_delayed_confirm_handover_webhook',
+                $args
+            );
+            $order->update_status('handoverpending');
         } else {
             $this->confirm_handover($transaction_id, $order);
         }

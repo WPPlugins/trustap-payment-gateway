@@ -63,6 +63,10 @@ class Settings
                         'Automatically (Immediately)',
                         'trustap-payment-gateway'
                     ),
+                    'semi-automatically' => __(
+                        'Automatically (After Specific Period)',
+                        'trustap-payment-gateway'
+                    ),
                     'manually' => __(
                         'Manually',
                         'trustap-payment-gateway'
@@ -74,6 +78,30 @@ class Settings
                 'custom_attributes' => [
                     'onchange' => 'handleConfirmationPeriodInput()'
                 ],
+            ],
+            'confirm_handover_period' => [
+                'type'         => 'number',
+                'title'        => __(
+                    'Confirm Handover Period (Hours)',
+                    'trustap-payment-gateway'
+                ),
+                'description'  => __(
+                    "Your handovers will be automatically confirmed after the
+                    selected period, when Confirm Handover for Virtual Items is
+                    set to \"Automatically (After Specific Period)\".
+                    The timing is subject to an additional delay of up to an
+                    hour depending on timing and site traffic.
+                    ",
+                    'trustap-payment-gateway'
+                ),
+                'default'     => 24,
+                'custom_attributes' => [
+                    'min'  => 1,
+                    'max'  => 168,
+                    'step' => 1
+                ],
+                'required'    => true,
+                'desc_tip'    => true
             ],
             'trustap_login' => [
                 'type' => 'trustap_login',
