@@ -12,6 +12,13 @@ class AbstractController
      */
     public $namespace;
 
+    /** @var string */
+    public $trustap_api_url;
+    /** @var string|int|null */
+    public $seller_id;
+    /** @var string|null */
+    public $api_key;
+
     public function __construct($namespace)
     {
         $this->namespace = $namespace;

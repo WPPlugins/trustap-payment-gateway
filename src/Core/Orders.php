@@ -7,9 +7,11 @@ use Trustap\PaymentGateway\Enumerators\Uri as UriEnumerator;
 
 class Orders
 {
+    /** @var mixed */
+    public $controller;
+
     public function __construct($controller)
     {
-        $this->controller = $controller;
         $this->register_order_statuses();
         add_filter('wc_order_statuses', array($this, 'add_order_statuses'));
         add_action('add_meta_boxes', array($this, 'add_shipping_details_meta_box'));

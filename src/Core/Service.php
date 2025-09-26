@@ -8,6 +8,16 @@ use Automattic\WooCommerce\Utilities\OrderUtil;
 
 class Service
 {
+    /** @var mixed */
+    public $wc_payment_gateway;
+    /** @var mixed */
+    public $controller;
+    /** @var string|int|null */
+    public $seller_id;
+    /** @var string|null */
+    public $username;
+    /** @var string|null */
+    public $password;
     public function __construct($wc_payment_gateway, $controller)
     {
         $this->wc_payment_gateway = $wc_payment_gateway;

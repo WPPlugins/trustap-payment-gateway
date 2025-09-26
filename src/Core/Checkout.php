@@ -8,6 +8,8 @@ use Trustap\PaymentGateway\Helper\Template;
 
 class Checkout
 {
+    /** @var mixed */
+    public $controller;
 
     public function __construct($controller)
     {
@@ -49,12 +51,13 @@ class Checkout
                 'error'
             );
             return false;
-        if (empty($_POST['billing_country'])) {
-           wc_add_notice(
-             __('Country is required!', 'trustap-payment-gateway'),
-             'error'
-           );
         }
+        if (empty($_POST['billing_country'])) {
+            wc_add_notice(
+                __('Country is required!', 'trustap-payment-gateway'),
+                'error'
+            );
+            return false;
         }
         if (!$this->trustap_tos_accepted()) {
             wc_add_notice(
@@ -64,6 +67,7 @@ class Checkout
                 ),
                 'error'
             );
+            return false;
         }
 
         $time = time();

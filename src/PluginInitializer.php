@@ -7,12 +7,18 @@ use Trustap\PaymentGateway\Controller\Settings;
 use Trustap\PaymentGateway\Controller\Heartbeat;
 use Trustap\PaymentGateway\Controller\Orders;
 
-class PluginInitializer {
+class PluginInitializer
+{
 
     /**
      * @var string
      */
     public $plugin_version;
+
+    /**
+     * @var Gateway|null
+     */
+    protected $gateway;
 
     public function __construct($plugin_version)
     {
@@ -27,9 +33,25 @@ class PluginInitializer {
         add_action('rest_api_init', array($this, 'trustap_register_settings_route'));
         add_action('rest_api_init', array($this, 'trustap_register_heartbeat_route'));
         add_action('rest_api_init', array($this, 'trustap_register_orders_route'));
-        add_action('plugins_loaded', array($this, 'trustap_init_gateway_class'));
+        add_action('init', array($this, 'bootstrap_i18n_and_session'));
+        add_action('init', array($this, 'trustap_init_gateway_class'));
         add_action('init', array($this, 'register_styles'));
         add_action('init', array($this, 'register_scripts'));
+    }
+
+    public function bootstrap_i18n_and_session()
+    {
+        load_plugin_textdomain(
+            'trustap-payment-gateway',
+            false,
+            dirname(dirname(plugin_basename(__FILE__))) . '/languages'
+        );
+
+        if (function_exists('session_status') && session_status() !== PHP_SESSION_ACTIVE) {
+            if (!headers_sent()) {
+                @session_start();
+            }
+        }
     }
 
     public function trustap_add_gateway_class($gateways)
@@ -67,7 +89,8 @@ class PluginInitializer {
         }
     }
 
-    public function no_woocommerce_trustap_notice() {
+    public function no_woocommerce_trustap_notice()
+    {
         $message = esc_html__(
             __("You don't have WooCommerce installed.", 'trustap-payment-gateway')
         );
@@ -91,10 +114,10 @@ class PluginInitializer {
         );
 
         wp_register_style(
-            'trustap-accept-complaint', 
-            TRUSTAP_STYLE_URL . 'accept_complaint.css', 
-            array(), 
-            '1.0.0' 
+            'trustap-accept-complaint',
+            TRUSTAP_STYLE_URL . 'accept_complaint.css',
+            array(),
+            '1.0.0'
         );
 
         wp_enqueue_style('trustap-checkout');
@@ -102,7 +125,8 @@ class PluginInitializer {
         wp_enqueue_style('trustap-accept-complaint');
     }
 
-    public function register_scripts() {
+    public function register_scripts()
+    {
         wp_register_script(
             'trustap-payment-settings',
             TRUSTAP_JS_URL . 'settings.js',

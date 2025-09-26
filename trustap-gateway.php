@@ -7,8 +7,6 @@ require_once __DIR__ . '/vendor/autoload.php';
 use Trustap\PaymentGateway\PluginInitializer;
 
 
-session_start();
-
 if (! defined('ABSPATH')) {
     exit;
 }
@@ -16,7 +14,7 @@ if (! defined('ABSPATH')) {
 /* 
  * When updating this value, don't forget to update the value in the DocBlock
  */
-$version = "1.6.0";
+$version = "1.6.1";
 
 /*
  * Plugin Name: Trustap - WooCommerce Payment Gateway
@@ -24,7 +22,7 @@ $version = "1.6.0";
  * Description: Take credit card payments on your store using Trustap.
  * Author: Trustap Ltd
  * Author URI: https://www.trustap.com/
- * Version: 1.6.0
+ * Version: 1.6.1
  */
 
 new PluginInitializer($version);

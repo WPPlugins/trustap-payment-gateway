@@ -15,6 +15,26 @@ use Trustap\PaymentGateway\Helper\Validator;
 
 class Gateway extends WC_Payment_Gateway
 {
+    /** @var string|null */
+    public $confirm_handover;
+    /** @var int|string|null */
+    public $confirm_handover_period;
+    /** @var string|null */
+    public $enabled;
+    /** @var bool */
+    public $testmode = false;
+    /** @var Settings */
+    public $payment_settings;
+    /** @var AbstractController */
+    public $controller;
+    /** @var Checkout */
+    public $checkout;
+    /** @var string */
+    public $action_url;
+    /** @var Orders */
+    public $orders;
+    /** @var Service */
+    public $service;
     public function __construct()
     {
         $this->id = 'trustap';
