@@ -234,6 +234,14 @@ class Gateway extends WC_Payment_Gateway
             ),
             'seller_id' => $this->controller->seller_id
         ];
+        if (count($items) == 1) {
+            $first_item = reset($items);
+            $image_id = $first_item['data']->get_image_id();
+            $image_url = wp_get_attachment_image_url($image_id, 'full') ?: null;
+            if ($image_url) {
+                $data['image_url'] = Validator::sanitize_url($image_url);
+            }
+        }
         if ($GLOBALS['model'] === 'p2p/') {
             $data['deposit_price'] = Validator::sanitize_integer(
                 $_SESSION['charge']['price']

@@ -97,7 +97,7 @@ class Settings
                 'default'     => 24,
                 'custom_attributes' => [
                     'min'  => 1,
-                    'max'  => 168,
+                    'max'  => 15 * 24,
                     'step' => 1
                 ],
                 'required'    => true,

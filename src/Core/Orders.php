@@ -9,6 +9,7 @@ class Orders
 {
     /** @var mixed */
     public $controller;
+
     public function __construct($controller)
     {
         $this->controller = $controller;
