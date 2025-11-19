@@ -65,7 +65,12 @@ class Orders extends AbstractController
         );
         $response = json_decode($raw_response['body']);
     
-        if (!array_key_exists("status", $response)) {
+        // It seems that the response is not an array as expected, but both
+        // checks are kept in case this has to do with the wordpress/php version.
+        if (
+            (is_array($response) && !array_key_exists("status", $response))
+            || (is_object($response) && !property_exists($response, "status"))
+        ) {
             wp_send_json($response, 500);
             return;
         }
