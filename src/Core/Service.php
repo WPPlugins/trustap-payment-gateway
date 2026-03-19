@@ -3,6 +3,7 @@
 namespace Trustap\PaymentGateway\Core;
 
 use Exception;
+use Trustap\PaymentGateway\Gateway;
 use Trustap\PaymentGateway\Helper\Validator;
 use Automattic\WooCommerce\Utilities\OrderUtil;
 
@@ -24,7 +25,7 @@ class Service
         $this->controller = $controller;
         $this->seller_id = $controller->seller_id;
 
-        $mode = $GLOBALS['testmode'] ? 'test' : 'live';
+        $mode = Gateway::is_testmode() ? 'test' : 'live';
         $this->username = get_option("trustap_{$mode}_username");
         $this->password = get_option("trustap_{$mode}_password");
 
@@ -40,13 +41,14 @@ class Service
         $this->handle_incoming_post_requests();
         $this->handle_incoming_get_requests();
         $this->cleanup_step();
-        die();
+        wp_die();
     }
 
     private function handle_cancle_on_actions_page()
     {
         if (isset($_GET['code']) && $_GET['code'] === 'cancelled') {
-            return wp_redirect(wc_get_checkout_url());
+            wp_redirect(wc_get_checkout_url());
+            exit;
         }
     }
 
@@ -165,14 +167,19 @@ class Service
     private function delivery_handler()
     {
         $body_webhook = $this->preformat_incoming_post_request();
-        if ($body_webhook->code === "basic_tx.delivered") {
+        if ($body_webhook->code === "basic_tx.delivered" || $body_webhook->code === "p2p_tx.delivered") {
             $transaction_id = Validator::sanitize_string(
                 $body_webhook->target_id
             );
+            $order = $this->get_order_by_transaction_id($transaction_id);
 
             try {
+                $prefix = '';
+                if ($order->get_meta('model') === 'physical') {
+                    $prefix = 'p2p/';
+                }
                 $response = $this->controller->get_request(
-                    "transactions/{$transaction_id}",
+                    "{$prefix}transactions/{$transaction_id}",
                     ''
                 );
             } catch (Exception $error) {
@@ -188,7 +195,6 @@ class Service
                 return;
             }
 
-            $order = $this->get_order_by_transaction_id($transaction_id);
             $order->update_status('completed');
         }
     }
@@ -216,7 +222,8 @@ class Service
                 __('Accept deposit manually.', 'trustap-payment-gateway'),
                 false
             );
-            return wp_redirect($this->wc_payment_gateway->get_return_url($order));
+            wp_redirect($this->wc_payment_gateway->get_return_url($order));
+            exit;
         }
     }
 
@@ -250,18 +257,19 @@ class Service
                 $this->seller_id,
                 ''
             );
+            $order->update_status('handoverconfirmed');
         } catch (Exception $exception) {
             $order->add_order_note(
                 __('Confirm handover manually.', 'trustap-payment-gateway'),
                 false
             );
-            return wp_redirect($this->wc_payment_gateway->get_return_url($order));
+            wp_redirect($this->wc_payment_gateway->get_return_url($order));
+            exit;
         }
     }
 
     private function cancel_order($transaction_id)
     {
-        global $woocommerce;
         $order = $this->get_order_by_transaction_id($transaction_id);
         $order->update_status('cancelled');
     }
@@ -290,18 +298,20 @@ class Service
                     exit();
                 }
 
-                global $woocommerce;
                 $order = $this->get_order_by_transaction_id($transaction_id);
                 $order->payment_complete();
                 $order->add_order_note(
                     __('Paid and confirmed', 'trustap-payment-gateway'),
                     true
                 );
-                $woocommerce->cart->empty_cart();
+                WC()->cart->empty_cart();
                 $this->accept_deposit($transaction_id, $order);
-                $this->handle_handover_confirmation($transaction_id, $order);
+                if ($order->get_meta('model') === 'p2p/' || $order->get_meta('model') === 'virtual'){
+                    $this->handle_handover_confirmation($transaction_id, $order);
+                }
 
-                return wp_redirect($this->wc_payment_gateway->get_return_url($order));
+                wp_redirect($this->wc_payment_gateway->get_return_url($order));
+                exit;
             } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $body_webhook = $this->preformat_incoming_post_request();
@@ -311,6 +321,7 @@ class Service
                     $body_webhook->code !== "p2p_tx.cancelled" &&
                     $body_webhook->code !== "p2p_tx.buyer_handover_confirmed" &&
                     $body_webhook->code !== "p2p_tx.seller_handover_confirmed" &&
+                    $body_webhook->code !== "p2p_tx.delivered" &&
                     $body_webhook->code !== "p2p_tx.complained" &&
                     $body_webhook->code !== "p2p_tx.deposit_refunded"
                 ) {
@@ -321,9 +332,11 @@ class Service
                     exit();
                 }
 
+                $transaction_id = Validator::sanitize_string($body_webhook->target_id);
+                $order = $this->get_order_by_transaction_id($transaction_id);
+
+
                 if ($body_webhook->code === "p2p_tx.complained") {
-                    $transaction_id = Validator::sanitize_string($body_webhook->target_id);
-                    $order = $this->get_order_by_transaction_id($transaction_id);
                     if ($order) {
                         $order->update_status('complainedbybuyer');
                         $order->add_order_note(__('Complaint raised by the buyer.', 'trustap-payment-gateway'));
@@ -332,8 +345,6 @@ class Service
                 }
 
                 if ($body_webhook->code === "p2p_tx.deposit_refunded") {
-                    $transaction_id = Validator::sanitize_string($body_webhook->target_id);
-                    $order = $this->get_order_by_transaction_id($transaction_id);
                     if ($order) {
                         $order->update_status('refundedtobuyer');
                         $order->add_order_note(__('Funds were refunded to the buyer.', 'trustap-payment-gateway'));
@@ -341,9 +352,9 @@ class Service
                     exit();
                 }
 
-                $transaction_id = Validator::sanitize_string(
-                    $body_webhook->target_id
-                );
+                if ($order->get_meta('model') === 'physical') {
+                    $this->delivery_handler();
+                }
 
                 if ($body_webhook->code === "p2p_tx.cancelled") {
                     $this->cancel_order($transaction_id);
@@ -354,9 +365,6 @@ class Service
                     exit();
                 }
 
-                global $woocommerce;
-                $order = $this->get_order_by_transaction_id($transaction_id);
-
                 if ($body_webhook->code === "p2p_tx.deposit_paid") {
                     $order->payment_complete();
                     $order->add_order_note(
@@ -365,16 +373,18 @@ class Service
                     );
                 }
 
-                if (
-                    $body_webhook->code === "p2p_tx.buyer_handover_confirmed" ||
-                    $body_webhook->code === "p2p_tx.seller_handover_confirmed"
-                ) {
-                    $order->update_status('handoverconfirmed');
-                    exit();
-                }
+                if ($order->get_meta('model') === 'p2p/' || $order->get_meta('model') === 'virtual') {
+                    if (
+                        $body_webhook->code === "p2p_tx.buyer_handover_confirmed" ||
+                        $body_webhook->code === "p2p_tx.seller_handover_confirmed"
+                    ) {
+                        $order->update_status('handoverconfirmed');
+                        exit();
+                    }
 
-                $this->accept_deposit($transaction_id, $order);
-                $this->handle_handover_confirmation($transaction_id, $order);
+                    $this->accept_deposit($transaction_id, $order);
+                    $this->handle_handover_confirmation($transaction_id, $order);
+                }
 
                 status_header(200);
             }
@@ -383,12 +393,11 @@ class Service
                 $logger = wc_get_logger();
                 $logger->error('p2p_webhook error has occured: ' . $e->getMessage(), array('source' => 'trustap_payment_gateway'));
             }
-                wc_add_notice(
-                    __('An error occurred. Please try again later.', 'trustap-payment-gateway'),
-                    'error'
-                );
-
-            };
+            wc_add_notice(
+                __('An error occurred. Please try again later.', 'trustap-payment-gateway'),
+                'error'
+            );
+        };
 
     }
 
@@ -402,11 +411,11 @@ class Service
                     exit();
                 }
 
-                global $woocommerce;
                 $order = $this->get_order_by_transaction_id($transaction_id);
                 $order->payment_complete();
-                $woocommerce->cart->empty_cart();
-                return wp_redirect($this->wc_payment_gateway->get_return_url($order));
+                WC()->cart->empty_cart();
+                wp_redirect($this->wc_payment_gateway->get_return_url($order));
+                exit;
             } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $body_webhook = $this->preformat_incoming_post_request();
 
@@ -459,7 +468,6 @@ class Service
                     exit();
                 }
 
-                global $woocommerce;
                 $order = $this->get_order_by_transaction_id($transaction_id);
                 $order->payment_complete();
             }
@@ -541,8 +549,12 @@ class Service
             'country' => $shipping_country
         ];
 
+        $prefix = '';
+        if ($order->get_meta('model') === 'physical') {
+            $prefix = 'p2p/';
+        }
         $raw_response = $this->controller->post_request(
-            "/transactions/{$transaction_id}/shipping_details",
+            "/{$prefix}transactions/{$transaction_id}/shipping_details",
             $this->seller_id,
             $data
         );
@@ -563,7 +575,7 @@ class Service
         $this->send_tracking();
     }
 
-    public function  send_tracking(): void
+    public function send_tracking(): void
     {
         $orders = wc_get_orders(array(
             'status' => 'processing',
@@ -583,8 +595,12 @@ class Service
                 continue;
             }
             try {
+                $prefix = '';
+                if ($order->get_meta('model') === 'physical') {
+                    $prefix = 'p2p/';
+                }
                 $raw_response = $this->controller->post_request(
-                    "transactions/{$transaction_id}/track",
+                    "/{$prefix}transactions/{$transaction_id}/track",
                     $this->seller_id,
                     $data
                 );

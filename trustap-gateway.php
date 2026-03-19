@@ -14,7 +14,7 @@ if (! defined('ABSPATH')) {
 /* 
  * When updating this value, don't forget to update the value in the DocBlock
  */
-$version = "1.7.1";
+$version = "1.7.2";
 
 /*
  * Plugin Name: Trustap - WooCommerce Payment Gateway
@@ -22,7 +22,14 @@ $version = "1.7.1";
  * Description: Take credit card payments on your store using Trustap.
  * Author: Trustap Ltd
  * Author URI: https://www.trustap.com/
- * Version: 1.7.1
+ * Version: 1.7.2
  */
+
+add_action('before_woocommerce_init', function () {
+    if (class_exists(\Automattic\WooCommerce\Utilities\FeaturesUtil::class)) {
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility('custom_order_tables', __FILE__, true);
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility('cart_checkout_blocks', __FILE__, true);
+    }
+});
 
 new PluginInitializer($version);

@@ -14,7 +14,7 @@ defined('ABSPATH') || exit;
             "trustap-payment-gateway")
         ?>
     </p>
-    <button class="button-primary" type="button" onclick="confirmHandover()">
+    <button class="trustap-success-button" type="button" style="width: 100%;" onclick="confirmHandover()">
         <?php echo esc_html__("Confirm Handover", "trustap-payment-gateway") ?>
     </button>
 </div>
@@ -23,7 +23,7 @@ const confirmHandover = () => {
     const params = new Proxy(new URLSearchParams(window.location.search), {
         get: (searchParams, prop) => searchParams.get(prop),
     });
-    let orderId = params.post;
+    let orderId = params.id || params.post;
     fetch("<?php echo esc_url($confirm_handover_url) ?>", {
         method: "POST",
         headers: {

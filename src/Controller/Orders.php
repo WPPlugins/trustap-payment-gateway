@@ -12,25 +12,24 @@ class Orders extends AbstractController
         register_rest_route($this->namespace, '/save-tracking-details', array(
             'methods' => 'POST',
             'callback' => array($this, 'save_tracking_details'),
-            'permission_callback' => function() {
-                return current_user_can('administrator');
-            }
+            'permission_callback' => array($this, 'check_administrator'),
         ));
         register_rest_route($this->namespace, '/confirm-handover', array(
             'methods' => 'GET, POST',
             'callback' => array($this, 'confirm_handover'),
-            'permission_callback' => function() {
-                return current_user_can('administrator');
-            }
+            'permission_callback' => array($this, 'check_administrator'),
         ));
 
         register_rest_route($this->namespace, '/accept-complaint', array(
             'methods' => 'POST',
             'callback' => array($this, 'accept_complaint'),
-            'permission_callback' => function() {
-                return current_user_can('administrator');
-            }
+            'permission_callback' => array($this, 'check_administrator'),
         ));
+    }
+
+    public function check_administrator()
+    {
+        return current_user_can('administrator');
     }
 
     public function save_tracking_details($request)
@@ -54,16 +53,26 @@ class Orders extends AbstractController
 
         $order_id = $request->get_param('orderId');
         $order_id = Validator::sanitize_string($order_id);
-
         $order = wc_get_order($order_id);
+        $model = $order->get_meta('model');
         $transaction_id = $order->get_meta('trustap_transaction_ID');
 
-        $raw_response = $this->post_request(
-            "transactions/{$transaction_id}/track",
-            $this->seller_id,
-            $data
-        );
-        $response = json_decode($raw_response['body']);
+        $response = null;
+        if ($model === 'physical') {
+            $raw_response = $this->post_request(
+                "p2p/transactions/{$transaction_id}/track",
+                $this->seller_id,
+                $data
+            );
+            $response = json_decode($raw_response['body']);
+        } else {
+            $raw_response = $this->post_request(
+                "transactions/{$transaction_id}/track",
+                $this->seller_id,
+                $data
+            );
+            $response = json_decode($raw_response['body']);
+        }
     
         // It seems that the response is not an array as expected, but both
         // checks are kept in case this has to do with the wordpress/php version.
@@ -110,7 +119,12 @@ class Orders extends AbstractController
         $order_id = $request->get_param('orderId');
         $order = wc_get_order($order_id);
         $transaction_id = $order->get_meta('trustap_transaction_ID');
-        $tx_type = $order->get_meta('model');
+        $model = $order->get_meta('model');
+        $tx_type = '';
+        if ($model !== '') {
+            $tx_type = 'p2p/';
+        }
+
         $data = ['transactionId' => $transaction_id];
         $url = "/{$tx_type}transactions/{$transaction_id}/accept_complaint";
         $raw_response = $this->post_request(

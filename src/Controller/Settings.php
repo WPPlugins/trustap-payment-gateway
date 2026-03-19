@@ -26,10 +26,13 @@ class Settings extends AbstractController
         register_rest_route($this->namespace, '/oidc-logout', array(
             'methods' => 'GET',
             'callback' => array($this, 'oidcLogout'),
-            'permission_callback' => function() {
-                return current_user_can('administrator');
-            }
+            'permission_callback' => array($this, 'check_administrator'),
         ));
+    }
+
+    public function check_administrator()
+    {
+        return current_user_can('administrator');
     }
 
     /**

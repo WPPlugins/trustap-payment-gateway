@@ -11,30 +11,30 @@ class ComposerStaticInita165d0508384c0c1af83fc4034ab2580
     );
 
     public static $prefixLengthsPsr4 = array (
-        'p' => 
+        'p' =>
         array (
             'phpseclib3\\' => 11,
         ),
-        'T' => 
+        'T' =>
         array (
             'Trustap\\PaymentGateway\\' => 23,
         ),
-        'P' => 
+        'P' =>
         array (
             'ParagonIE\\ConstantTime\\' => 23,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'phpseclib3\\' => 
+        'phpseclib3\\' =>
         array (
             0 => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib',
         ),
-        'Trustap\\PaymentGateway\\' => 
+        'Trustap\\PaymentGateway\\' =>
         array (
             0 => __DIR__ . '/../..' . '/src',
         ),
-        'ParagonIE\\ConstantTime\\' => 
+        'ParagonIE\\ConstantTime\\' =>
         array (
             0 => __DIR__ . '/..' . '/paragonie/constant_time_encoding/src',
         ),
@@ -55,6 +55,7 @@ class ComposerStaticInita165d0508384c0c1af83fc4034ab2580
         'ParagonIE\\ConstantTime\\Encoding' => __DIR__ . '/..' . '/paragonie/constant_time_encoding/src/Encoding.php',
         'ParagonIE\\ConstantTime\\Hex' => __DIR__ . '/..' . '/paragonie/constant_time_encoding/src/Hex.php',
         'ParagonIE\\ConstantTime\\RFC4648' => __DIR__ . '/..' . '/paragonie/constant_time_encoding/src/RFC4648.php',
+        'Trustap\\PaymentGateway\\Blocks\\TrustapPaymentMethod' => __DIR__ . '/../..' . '/src/Blocks/TrustapPaymentMethod.php',
         'Trustap\\PaymentGateway\\Controller\\AbstractController' => __DIR__ . '/../..' . '/src/Controller/AbstractController.php',
         'Trustap\\PaymentGateway\\Controller\\Heartbeat' => __DIR__ . '/../..' . '/src/Controller/Heartbeat.php',
         'Trustap\\PaymentGateway\\Controller\\Orders' => __DIR__ . '/../..' . '/src/Controller/Orders.php',

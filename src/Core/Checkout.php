@@ -31,6 +31,23 @@ class Checkout
      */
     public function validate_fields()
     {
+        // Block checkout: billing fields are validated by WooCommerce Blocks,
+        // and guest user creation is handled in process_payment() as a fallback.
+        // Only validate the ToS checkbox here.
+        if (defined('REST_REQUEST') && REST_REQUEST) {
+            if (!$this->trustap_tos_accepted()) {
+                wc_add_notice(
+                    __(
+                        '<strong>Please accept Trustap Terms of Use</strong>',
+                        'trustap-payment-gateway'
+                    ),
+                    'error'
+                );
+                return false;
+            }
+            return true;
+        }
+
         if (empty($_POST['billing_first_name'])) {
             wc_add_notice(
                 __('First name is required!', 'trustap-payment-gateway'),
@@ -91,7 +108,7 @@ class Checkout
         try {
             $response = $this->controller->post_request('guest_users', '', $data);
             $body = json_decode($response['body'], true);
-            $_SESSION['buyer_id'] = Validator::sanitize_string($body['id']);
+            WC()->session->set('trustap_buyer_id', Validator::sanitize_string($body['id']));
             return true;
         } catch (Exception $error) {
             wc_add_notice(
@@ -103,6 +120,6 @@ class Checkout
 
     private function trustap_tos_accepted()
     {
-        return $_POST['tos_checkbox'] && $_POST['payment_method'] === 'trustap';
+        return !empty($_POST['tos_checkbox']);
     }
 }

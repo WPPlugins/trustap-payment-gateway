@@ -123,8 +123,8 @@ class Settings
             ),
             'is_logged_id' => $this->is_trustap_seller_linked(),
             'icons' => [
-                'info' => TRUSTAP_IMAGE_URL . 'circle-info-solid.svg',
-                'checkmark' => TRUSTAP_IMAGE_URL . 'rounded_checkmark_icon.svg'
+                'info' => TRUSTAP_IMAGE_URL . 'info.svg',
+                'checkmark' => TRUSTAP_IMAGE_URL . 'check_circle.svg'
             ]
         );
         return $template->render('settings', 'TrustapKeyForm', $args);

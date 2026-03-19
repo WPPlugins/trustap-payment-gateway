@@ -15,46 +15,49 @@ class Orders
         $this->controller = $controller;
         $this->register_order_statuses();
         add_filter('wc_order_statuses', array($this, 'add_order_statuses'));
-        add_action('add_meta_boxes', array($this, 'add_shipping_details_meta_box'));
-        add_action('add_meta_boxes', array($this, 'add_confirm_handover_meta_box'));
-        add_action('add_meta_boxes', array($this, 'add_accept_complaint_meta_box'));
+        add_action('add_meta_boxes', array($this, 'add_shipping_details_meta_box'), 10, 2);
+        add_action('add_meta_boxes', array($this, 'add_confirm_handover_meta_box'), 10, 2);
+        add_action('add_meta_boxes', array($this, 'add_accept_complaint_meta_box'), 10, 2);
     }
 
     
 
-    public function add_shipping_details_meta_box()
+    public function add_shipping_details_meta_box($post_type, $post_or_order)
     {
-        global $post;
-        $order = wc_get_order($post->ID);
-
-        if ($order) {
-            if (strpos($order->get_meta('model'), "p2p/") !== false) {
-                return;
-            }
-            if ($order->get_payment_method() !== 'trustap') {
-                return;
-            }
-            add_meta_box(
-                'trustap-shipping-meta-box',
-                'Trustap Shipment Tracking',
-                array($this, 'shipping_details_meta_box'),
-                'shop_order',
-                'side',
-                'high'
-            );
-        }
-    }
-
-    public function add_confirm_handover_meta_box()
-    {
-        global $post;
-        $order = wc_get_order($post->ID);
-
-
+        $order = ($post_or_order instanceof \WC_Order)
+            ? $post_or_order
+            : wc_get_order($post_or_order->ID ?? 0);
         if (!$order) {
             return;
         }
-        if (strpos($order->get_meta('model'), "p2p/") === false) {
+        $model = $order->get_meta('model');
+        if ($model === 'p2p/' || $model === 'virtual'){
+            return;
+        }
+        if ($order->get_payment_method() !== 'trustap') {
+            return;
+        }
+        $screen = wc_get_page_screen_id('shop-order');
+        add_meta_box(
+            'trustap-shipping-meta-box',
+            'Trustap Shipment Tracking',
+            array($this, 'shipping_details_meta_box'),
+            $screen,
+            'side',
+            'high'
+        );
+    }
+
+    public function add_confirm_handover_meta_box($post_type, $post_or_order)
+    {
+        $order = ($post_or_order instanceof \WC_Order)
+            ? $post_or_order
+            : wc_get_order($post_or_order->ID ?? 0);
+        if (!$order) {
+            return;
+        }
+        $model = $order->get_meta('model');
+        if ($model === '' || $model === 'physical'){
             return;
         }
         if ($order->get_payment_method() !== 'trustap') {
@@ -63,31 +66,32 @@ class Orders
         if (!$order->has_status('handoverpending')) {
             return;
         }
+        $screen = wc_get_page_screen_id('shop-order');
         add_meta_box(
             'trustap-confirm-handover-meta-box',
             'Trustap Handover',
             array($this, 'confirm_handover_meta_box'),
-            'shop_order',
+            $screen,
             'side',
             'high'
         );
     }
 
-    public function add_accept_complaint_meta_box()
+    public function add_accept_complaint_meta_box($post_type, $post_or_order)
     {
-        global $post;
-        $order = wc_get_order($post->ID);
-        
+        $order = ($post_or_order instanceof \WC_Order)
+            ? $post_or_order
+            : wc_get_order($post_or_order->ID ?? 0);
         if (!$order) {
             return;
         }
-    
         if ($order->has_status('complainedbybuyer')) {
+            $screen = wc_get_page_screen_id('shop-order');
             add_meta_box(
                 'trustap-accept-complaint-meta-box',
                 'Trustap Accept Complaint',
                 array($this, 'accept_complaint_meta_box'),
-                'shop_order',
+                $screen,
                 'side',
                 'high'
             );
@@ -95,26 +99,28 @@ class Orders
     }
     
 
-    public function accept_complaint_meta_box()
-{
-    global $post;
-    $order = wc_get_order($post->ID);
-    
-    $args = [
+    public function accept_complaint_meta_box($post_or_order)
+    {
+        $order = ($post_or_order instanceof \WC_Order)
+            ? $post_or_order
+            : wc_get_order($post_or_order->ID ?? 0);
+
+        $args = [
         'accept_complaint_url' => rest_url('trustap/v1/accept-complaint'),
         'nonce' => wp_create_nonce('wp_rest')
     ];
 
-    $template = new Template();
-    echo $template->render('settings', 'AcceptComplaint', $args);
-}
+        $template = new Template();
+        echo $template->render('settings', 'AcceptComplaint', $args);
+    }
 
 
 
-    public function shipping_details_meta_box()
+    public function shipping_details_meta_box($post_or_order)
     {
-        global $post;
-        $order = wc_get_order($post->ID);
+        $order = ($post_or_order instanceof \WC_Order)
+            ? $post_or_order
+            : wc_get_order($post_or_order->ID ?? 0);
 
         $shipping_carriers = $this->controller->get_request('supported_carriers/', []);
         $shipping_carriers = json_decode($shipping_carriers['body'], true);
@@ -139,7 +145,7 @@ class Orders
             echo $template->render('settings', 'ShippingDetailsMessage', $args);
         } elseif ($order->has_status('completed')) {
             $args = [
-                'icon' => TRUSTAP_IMAGE_URL . 'rounded_checkmark_icon.svg',
+                'icon' => TRUSTAP_IMAGE_URL . 'check_circle.svg',
                 'img_alt' => __('Checkmark icon', 'trustap-payment-gateway'),
                 'message' => __(
                     '
@@ -163,7 +169,7 @@ class Orders
     {
         $template = new Template();
         $args = [
-            'icon' => TRUSTAP_IMAGE_URL . "handshake-simple-solid.svg",
+            'icon' => TRUSTAP_IMAGE_URL . "partnership.svg",
             'confirm_handover_url' => UriEnumerator::CONFIRM_HANDOVER_URL(),
             'nonce' => wp_create_nonce('wp_rest')
         ];

@@ -40,7 +40,7 @@ do_action(wp_enqueue_script('trustap-payment-autocomplete'));
                 ) ?>
         </small>
     </p>
-    <button class="button button-primary"
+    <button class="trustap-success-button"
             type="button" id="submit-tracking-info"
             onclick="postTrustapData()"
             disabled>
@@ -70,7 +70,7 @@ do_action(wp_enqueue_script('trustap-payment-autocomplete'));
         const params = new Proxy(new URLSearchParams(window.location.search), {
             get: (searchParams, prop) => searchParams.get(prop),
         });
-        let orderId = params.post; //
+        let orderId = params.id || params.post;
         let carrier = document.getElementsByName('carrier')[0].value;
         let otherCarrier = document.getElementsByName('other-carrier')[0].value;
         let trackingCode = document.getElementsByName('tracking-code')[0].value;

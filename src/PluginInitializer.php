@@ -3,6 +3,7 @@
 namespace Trustap\PaymentGateway;
 
 use Trustap\PaymentGateway\Gateway;
+use Trustap\PaymentGateway\Blocks\TrustapPaymentMethod;
 use Trustap\PaymentGateway\Controller\Settings;
 use Trustap\PaymentGateway\Controller\Heartbeat;
 use Trustap\PaymentGateway\Controller\Orders;
@@ -37,6 +38,9 @@ class PluginInitializer
         add_action('init', array($this, 'trustap_init_gateway_class'));
         add_action('init', array($this, 'register_styles'));
         add_action('init', array($this, 'register_scripts'));
+        add_action('wp_enqueue_scripts', array($this, 'enqueue_frontend_styles'));
+        add_action('admin_enqueue_scripts', array($this, 'enqueue_admin_styles'));
+        add_action('woocommerce_blocks_loaded', array($this, 'register_block_payment_method'));
     }
 
     public function bootstrap_i18n_and_session()
@@ -46,12 +50,6 @@ class PluginInitializer
             false,
             dirname(dirname(plugin_basename(__FILE__))) . '/languages'
         );
-
-        if (function_exists('session_status') && session_status() !== PHP_SESSION_ACTIVE) {
-            if (!headers_sent()) {
-                @session_start();
-            }
-        }
     }
 
     public function trustap_add_gateway_class($gateways)
@@ -92,7 +90,7 @@ class PluginInitializer
     public function no_woocommerce_trustap_notice()
     {
         $message = esc_html__(
-            __("You don't have WooCommerce installed.", 'trustap-payment-gateway')
+            "You don't have WooCommerce installed.", 'trustap-payment-gateway'
         );
         echo "<div class=\"error\"><p>$message</p></div>";
     }
@@ -120,9 +118,6 @@ class PluginInitializer
             '1.0.0'
         );
 
-        wp_enqueue_style('trustap-checkout');
-        wp_enqueue_style('trustap-payment-settings');
-        wp_enqueue_style('trustap-accept-complaint');
     }
 
     public function register_scripts()
@@ -148,5 +143,39 @@ class PluginInitializer
             '1.0.0',
             true
         );
+    }
+
+    public function register_block_payment_method()
+    {
+        if (!class_exists('Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry')) {
+            return;
+        }
+        add_action(
+            'woocommerce_blocks_payment_method_type_registration',
+            function ($registry) {
+                $registry->register(new TrustapPaymentMethod());
+            }
+        );
+    }
+
+    public function enqueue_frontend_styles()
+    {
+        if (function_exists('is_checkout') && is_checkout()) {
+            wp_enqueue_style('trustap-checkout');
+        }
+    }
+
+    public function enqueue_admin_styles()
+    {
+        $screen = get_current_screen();
+        if (!$screen) {
+            return;
+        }
+
+        $order_screen = wc_get_page_screen_id('shop-order');
+        if ($screen->id === $order_screen || $screen->id === 'woocommerce_page_wc-settings') {
+            wp_enqueue_style('trustap-payment-settings');
+            wp_enqueue_style('trustap-accept-complaint');
+        }
     }
 }

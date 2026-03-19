@@ -20,6 +20,7 @@ return array(
     'ParagonIE\\ConstantTime\\Encoding' => $vendorDir . '/paragonie/constant_time_encoding/src/Encoding.php',
     'ParagonIE\\ConstantTime\\Hex' => $vendorDir . '/paragonie/constant_time_encoding/src/Hex.php',
     'ParagonIE\\ConstantTime\\RFC4648' => $vendorDir . '/paragonie/constant_time_encoding/src/RFC4648.php',
+    'Trustap\\PaymentGateway\\Blocks\\TrustapPaymentMethod' => $baseDir . '/src/Blocks/TrustapPaymentMethod.php',
     'Trustap\\PaymentGateway\\Controller\\AbstractController' => $baseDir . '/src/Controller/AbstractController.php',
     'Trustap\\PaymentGateway\\Controller\\Heartbeat' => $baseDir . '/src/Controller/Heartbeat.php',
     'Trustap\\PaymentGateway\\Controller\\Orders' => $baseDir . '/src/Controller/Orders.php',

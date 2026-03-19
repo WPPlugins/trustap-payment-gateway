@@ -4,6 +4,8 @@ namespace Trustap\PaymentGateway\Enumerators;
 
 defined('ABSPATH') || exit;
 
+use Trustap\PaymentGateway\Gateway;
+
 class Uri
 {
     const SSO_PROVIDER_TEST        = 'https://sso.trustap.com/auth/realms/trustap-stage';
@@ -30,14 +32,14 @@ class Uri
 
     public static function API_URL(): string
     {
-        return $GLOBALS['testmode'] ?
+        return Gateway::is_testmode() ?
             'https://dev.stage.trustap.com/api/v1/' :
             'https://dev.trustap.com/api/v1/';
     }
 
     public static function ACTION_PAGE_URL(): string
     {
-        return $GLOBALS['testmode'] ?
+        return Gateway::is_testmode() ?
             'https://actions.stage.trustap.com/' :
             'https://actions.trustap.com/';
     }

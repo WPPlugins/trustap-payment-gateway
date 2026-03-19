@@ -4,6 +4,7 @@ namespace Trustap\PaymentGateway\Controller;
 
 use Exception;
 use Trustap\PaymentGateway\Enumerators\Uri as UriEnumerator;
+use Trustap\PaymentGateway\Gateway;
 
 class AbstractController
 {
@@ -24,7 +25,7 @@ class AbstractController
         $this->namespace = $namespace;
         $this->trustap_api_url = UriEnumerator::API_URL();
 
-        $mode = $GLOBALS['testmode'] ? 'test' : 'live';
+        $mode = Gateway::is_testmode() ? 'test' : 'live';
         $this->seller_id = get_option("trustap_{$mode}_user_id");
         $this->api_key = get_option("trustap_{$mode}_api_key");
     }

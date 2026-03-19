@@ -2,9 +2,9 @@
 Contributors: dinotrustap, renatotrustap, mislavtrustap
 Tags: payment, e-commerce, checkout, gateway, chargeback protection
 Requires at least: 5.0
-Tested up to: 6.8
+Tested up to: 6.9.4
 Requires PHP: 7.0
-Stable tag: 1.7.1
+Stable tag: 1.7.2
 License: GPL
 License URI: http://www.gnu.org/licenses/gpl.html
 Trustap is an end-to-end transaction solution for your e-commerce store, that handles everything from payments to chargeback management to customer support.
@@ -23,7 +23,7 @@ Trustap is an end-to-end transaction solution for your e-commerce store, handlin
 * Security: PCI Level 1 Security via Stripe.
 
 == Installation ==
-1. Install Trustap Payment Gateway extension directly via the WordPress plugin directory or download the latest from [our plugin page on WordPress.org](https://wordpress.org/plugins/trustap-payment-gateway/ "Trustap Payment Gateway) and upload trustap-payment-gateway.zip file via the WordPress plugin upload page.
+1. Install Trustap Payment Gateway extension directly via the WordPress plugin directory or download the latest from [our plugin page on WordPress.org](https://wordpress.org/plugins/trustap-payment-gateway/) and upload trustap-payment-gateway.zip file via the WordPress plugin upload page.
 2. Activate the plugin through the **Plugins** menu in WordPress.
 3. Once you activated the plugin navigate to settings page of **WooCommerce / Settings / Payments / Trustap Payments.**
 4. Make sure **Enable Trustap Payments** is checked.
