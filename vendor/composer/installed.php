@@ -3,11 +3,11 @@
         'name' => 'trustap/payment-gateway',
         'pretty_version' => 'dev-master',
         'version' => 'dev-master',
-        'reference' => '0634ca0d28f3aab817d1dc9d8525aacbd222932c',
+        'reference' => 'e2fb36a9c25f3b8e90fbf1592dc0a6e4ad654186',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
-        'dev' => true,
+        'dev' => false,
     ),
     'versions' => array(
         'jumbojett/openid-connect-php' => array(
@@ -49,7 +49,7 @@
         'trustap/payment-gateway' => array(
             'pretty_version' => 'dev-master',
             'version' => 'dev-master',
-            'reference' => '0634ca0d28f3aab817d1dc9d8525aacbd222932c',
+            'reference' => 'e2fb36a9c25f3b8e90fbf1592dc0a6e4ad654186',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

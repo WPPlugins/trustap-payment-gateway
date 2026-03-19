@@ -282,6 +282,6 @@
             "install-path": "../phpseclib/phpseclib"
         }
     ],
-    "dev": true,
+    "dev": false,
     "dev-package-names": []
 }
