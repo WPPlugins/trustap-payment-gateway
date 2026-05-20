@@ -244,7 +244,11 @@ class Gateway extends WC_Payment_Gateway
             'charge_seller' => Validator::sanitize_integer(
                 $charge['charge_seller']
             ),
-            'seller_id' => $this->controller->seller_id
+            'seller_id' => $this->controller->seller_id,
+            'deposit_price' => Validator::sanitize_integer($charge['price']),
+            'deposit_charge' => Validator::sanitize_integer($charge['charge']),
+            'remainder_skipped' => true,
+            'contains_shipping' => $model === "physical"
         ];
         if (count($items) == 1) {
             $first_item = reset($items);
@@ -254,13 +258,6 @@ class Gateway extends WC_Payment_Gateway
                 $data['image_url'] = Validator::sanitize_url($image_url);
             }
         }
-        $data['deposit_price'] = Validator::sanitize_integer(
-            $charge['price']
-        );
-        $data['deposit_charge'] = Validator::sanitize_integer(
-            $charge['charge']
-        );
-        $data['skip_remainder'] = true;
         $endpoint = 'p2p/me/transactions/create_with_guest_user';
 
         try {

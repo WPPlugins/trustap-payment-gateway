@@ -4,7 +4,7 @@ Tags: payment, e-commerce, checkout, gateway, chargeback protection
 Requires at least: 5.0
 Tested up to: 6.9.4
 Requires PHP: 7.0
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPL
 License URI: http://www.gnu.org/licenses/gpl.html
 Trustap is an end-to-end transaction solution for your e-commerce store, that handles everything from payments to chargeback management to customer support.
