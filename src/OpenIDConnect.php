@@ -4,6 +4,7 @@ namespace Trustap\PaymentGateway;
 
 use Exception;
 use Jumbojett\OpenIDConnectClient;
+use Trustap\PaymentGateway\Core\LinkedAccount;
 use Trustap\PaymentGateway\Enumerators\Uri as UriEnumerator;
 use Trustap\PaymentGateway\Helper\Validator;
 
@@ -29,7 +30,8 @@ class OpenIDConnect
             UriEnumerator::OIDC_TEST_LOGIN() :
             UriEnumerator::OIDC_LIVE_LOGIN();
 
-        $oidc = new OpenIDConnectClient($provider_url, $client_id, $client_secret);
+        $oidc = new OidcClient($provider_url, $client_id, $client_secret);
+        $oidc->setEnvironment($environment);
         $oidc->providerConfigParam(
             array(
                 'token_endpoint' => $provider_url . '/protocol/openid-connect/token'
@@ -53,6 +55,29 @@ class OpenIDConnect
             "trustap_{$environment}_id_token",
             Validator::sanitize_string($oidc->getIdToken())
         );
+        LinkedAccount::mark_confirmed($environment);
+    }
+
+    /**
+     * Whether the provider is redirecting back after a login.
+     *
+     * Reads the same parameters as the OIDC library: without them
+     * `authenticate()` starts a new login.
+     */
+    public static function isCallback(): bool
+    {
+        return isset($_REQUEST['code']) || isset($_REQUEST['error']);
+    }
+
+    /**
+     * Whether the callback belongs to a login that was started on this site.
+     * A login can be claimed once.
+     */
+    public function claimLogin(): bool
+    {
+        $state = isset($_REQUEST['state']) ? $_REQUEST['state'] : null;
+
+        return OidcClient::claimPendingLogin($state, $this->getEnvironment());
     }
 
     public function logOut($environment): void
@@ -68,6 +93,7 @@ class OpenIDConnect
         delete_option("trustap_{$environment}_client_secret");
         delete_option("trustap_{$environment}_email");
         delete_option("trustap_{$environment}_id_token");
+        LinkedAccount::unmark_confirmed($environment);
 
         $settings_uri =
             admin_url() .

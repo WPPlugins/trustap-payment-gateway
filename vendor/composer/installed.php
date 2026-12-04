@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'trustap/payment-gateway',
-        'pretty_version' => 'dev-master',
-        'version' => 'dev-master',
-        'reference' => '1f8284f791b7ebae9c28f970bfbd58fee9028b8a',
+        'pretty_version' => '1.0.0+no-version-set',
+        'version' => '1.0.0.0',
+        'reference' => NULL,
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -47,9 +47,9 @@
             'dev_requirement' => false,
         ),
         'trustap/payment-gateway' => array(
-            'pretty_version' => 'dev-master',
-            'version' => 'dev-master',
-            'reference' => '1f8284f791b7ebae9c28f970bfbd58fee9028b8a',
+            'pretty_version' => '1.0.0+no-version-set',
+            'version' => '1.0.0.0',
+            'reference' => NULL,
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

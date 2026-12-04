@@ -4,37 +4,37 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInita165d0508384c0c1af83fc4034ab2580
+class ComposerStaticInit03a38ccfc0b54282609eb5d965fa071d
 {
     public static $files = array (
         'decc78cc4436b1292c6c0d151b19445c' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/bootstrap.php',
     );
 
     public static $prefixLengthsPsr4 = array (
-        'p' =>
+        'p' => 
         array (
             'phpseclib3\\' => 11,
         ),
-        'T' =>
+        'T' => 
         array (
             'Trustap\\PaymentGateway\\' => 23,
         ),
-        'P' =>
+        'P' => 
         array (
             'ParagonIE\\ConstantTime\\' => 23,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'phpseclib3\\' =>
+        'phpseclib3\\' => 
         array (
             0 => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib',
         ),
-        'Trustap\\PaymentGateway\\' =>
+        'Trustap\\PaymentGateway\\' => 
         array (
             0 => __DIR__ . '/../..' . '/src',
         ),
-        'ParagonIE\\ConstantTime\\' =>
+        'ParagonIE\\ConstantTime\\' => 
         array (
             0 => __DIR__ . '/..' . '/paragonie/constant_time_encoding/src',
         ),
@@ -61,6 +61,7 @@ class ComposerStaticInita165d0508384c0c1af83fc4034ab2580
         'Trustap\\PaymentGateway\\Controller\\Orders' => __DIR__ . '/../..' . '/src/Controller/Orders.php',
         'Trustap\\PaymentGateway\\Controller\\Settings' => __DIR__ . '/../..' . '/src/Controller/Settings.php',
         'Trustap\\PaymentGateway\\Core\\Checkout' => __DIR__ . '/../..' . '/src/Core/Checkout.php',
+        'Trustap\\PaymentGateway\\Core\\LinkedAccount' => __DIR__ . '/../..' . '/src/Core/LinkedAccount.php',
         'Trustap\\PaymentGateway\\Core\\Orders' => __DIR__ . '/../..' . '/src/Core/Orders.php',
         'Trustap\\PaymentGateway\\Core\\Service' => __DIR__ . '/../..' . '/src/Core/Service.php',
         'Trustap\\PaymentGateway\\Core\\Settings' => __DIR__ . '/../..' . '/src/Core/Settings.php',
@@ -69,6 +70,7 @@ class ComposerStaticInita165d0508384c0c1af83fc4034ab2580
         'Trustap\\PaymentGateway\\Gateway' => __DIR__ . '/../..' . '/src/Gateway.php',
         'Trustap\\PaymentGateway\\Helper\\Template' => __DIR__ . '/../..' . '/src/Helper/Template.php',
         'Trustap\\PaymentGateway\\Helper\\Validator' => __DIR__ . '/../..' . '/src/Helper/Validator.php',
+        'Trustap\\PaymentGateway\\OidcClient' => __DIR__ . '/../..' . '/src/OidcClient.php',
         'Trustap\\PaymentGateway\\OpenIDConnect' => __DIR__ . '/../..' . '/src/OpenIDConnect.php',
         'Trustap\\PaymentGateway\\PluginInitializer' => __DIR__ . '/../..' . '/src/PluginInitializer.php',
         'phpseclib3\\Common\\Functions\\Strings' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Common/Functions/Strings.php',
@@ -411,9 +413,9 @@ class ComposerStaticInita165d0508384c0c1af83fc4034ab2580
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInita165d0508384c0c1af83fc4034ab2580::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInita165d0508384c0c1af83fc4034ab2580::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInita165d0508384c0c1af83fc4034ab2580::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit03a38ccfc0b54282609eb5d965fa071d::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit03a38ccfc0b54282609eb5d965fa071d::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit03a38ccfc0b54282609eb5d965fa071d::$classMap;
 
         }, null, ClassLoader::class);
     }

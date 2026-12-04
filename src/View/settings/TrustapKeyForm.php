@@ -6,6 +6,7 @@ do_action(wp_enqueue_script('trustap-payment-settings'));
 
 $login = __("Login", "trustap-payment-gateway");
 $logout = __("Logout", "trustap-payment-gateway");
+$linked_account_label = __("Linked Trustap account:", "trustap-payment-gateway");
 
 ?>
 
@@ -54,6 +55,10 @@ $logout = __("Logout", "trustap-payment-gateway");
                                             esc_html($logout) . "
                                         </button>
                                     </a>
+                                    <span class='trustap-linked-account'>" .
+                                        esc_html($linked_account_label) . "
+                                        <strong>" . esc_html($linked_account['test']) . "</strong>
+                                    </span>
                                 ";
                     } else {
                         echo "<input type='text'
@@ -66,6 +71,9 @@ $logout = __("Logout", "trustap-payment-gateway");
                                         onclick='login(\"test\")'>" .
                                         esc_html($login) . "
                                 </button>
+                                <span class='trustap-key-error'
+                                      id='trustap-test-key-error'
+                                      role='alert'></span>
                             ";
                     }
                     ?>
@@ -88,6 +96,10 @@ $logout = __("Logout", "trustap-payment-gateway");
                                             type='button'>" .
                                             esc_html($logout) . "</button>
                                 </a>
+                                <span class='trustap-linked-account'>" .
+                                    esc_html($linked_account_label) . "
+                                    <strong>" . esc_html($linked_account['live']) . "</strong>
+                                </span>
                             ";
                     } else {
                         echo "<input type='text'
@@ -100,6 +112,9 @@ $logout = __("Logout", "trustap-payment-gateway");
                                         onclick='login(\"live\")'>" .
                                     esc_html($login) . "
                                 </button>
+                                <span class='trustap-key-error'
+                                      id='trustap-live-key-error'
+                                      role='alert'></span>
                             ";
                     }
                     ?>
@@ -137,6 +152,10 @@ function validateLogin(event) {
     }
 }
 
+function showLoginError(environment, message) {
+    document.getElementById(`trustap-${environment}-key-error`).textContent = message;
+}
+
 function login(environment) {
     const testKeyInputValue = document.getElementsByName('trustap-test-key')[0].value;
     const liveKeyInputValue = document.getElementsByName('trustap-live-key')[0].value;
@@ -159,19 +178,36 @@ function login(environment) {
         trustap_credentials
     }
 
+    const nonce = "<?php echo esc_html($nonce) ?>";
+    const loginErrors = <?php echo wp_json_encode($login_errors) ?>;
+
+    showLoginError(environment, '');
+
     fetch(loginUri, {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': nonce
+            },
             body: JSON.stringify(data)
         })
         .then(response => { return response.json()} )
         .then(response => {
             if (response.data === 'success') {
-                window.location.href = loginUri;
+                const startUri = new URL(loginUri);
+                startUri.searchParams.set('_wpnonce', nonce);
+                window.location.href = startUri;
+                return;
             }
+            showLoginError(
+                environment,
+                response.code === 'trustap_invalid_credentials' ?
+                    loginErrors.invalid_key :
+                    loginErrors.failed
+            );
         })
-        .catch(err => {
-            console.log(JSON.parse(err))
+        .catch(() => {
+            showLoginError(environment, loginErrors.failed);
     })
 }
 </script>

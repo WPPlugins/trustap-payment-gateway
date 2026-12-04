@@ -7,6 +7,7 @@ use Trustap\PaymentGateway\Blocks\TrustapPaymentMethod;
 use Trustap\PaymentGateway\Controller\Settings;
 use Trustap\PaymentGateway\Controller\Heartbeat;
 use Trustap\PaymentGateway\Controller\Orders;
+use Trustap\PaymentGateway\Core\LinkedAccount;
 
 class PluginInitializer
 {
@@ -41,6 +42,11 @@ class PluginInitializer
         add_action('wp_enqueue_scripts', array($this, 'enqueue_frontend_styles'));
         add_action('admin_enqueue_scripts', array($this, 'enqueue_admin_styles'));
         add_action('woocommerce_blocks_loaded', array($this, 'register_block_payment_method'));
+        add_action('admin_notices', array(LinkedAccount::class, 'confirmation_notice'));
+        add_action(
+            'admin_post_' . LinkedAccount::CONFIRM_ACTION,
+            array(LinkedAccount::class, 'confirm')
+        );
     }
 
     public function bootstrap_i18n_and_session()
@@ -108,7 +114,7 @@ class PluginInitializer
             'trustap-payment-settings',
             TRUSTAP_STYLE_URL . 'settings.css',
             array(),
-            '1.0.0'
+            '1.0.1'
         );
 
         wp_register_style(

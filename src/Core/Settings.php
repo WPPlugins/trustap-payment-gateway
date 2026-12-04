@@ -117,6 +117,21 @@ class Settings
             'oidc_live_login_uri' => UriEnumerator::OIDC_LIVE_LOGIN(),
             'logout_uri' => UriEnumerator::OIDC_LOGOUT() .
             wp_create_nonce('wp_rest'),
+            'nonce' => wp_create_nonce('wp_rest'),
+            'linked_account' => [
+                'test' => LinkedAccount::account_label('test'),
+                'live' => LinkedAccount::account_label('live')
+            ],
+            'login_errors' => [
+                'invalid_key' => __(
+                    'The Trustap key is not valid. Please check it and try again.',
+                    'trustap-payment-gateway'
+                ),
+                'failed' => __(
+                    'The Trustap key could not be saved. Please reload the page and try again.',
+                    'trustap-payment-gateway'
+                )
+            ],
             'title' => __(
                 'Test Trustap Key',
                 'trustap-payment-gateway'
